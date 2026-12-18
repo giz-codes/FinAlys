@@ -1,0 +1,198 @@
+
+@{
+    var savedOk  = TempData["OkMessage"]    as string;
+    var newExpId = TempData["NewExpenseId"] is int nid ? nid : (int?)null;
+}
+@if (!string.IsNullOrWhiteSpace(savedOk))
+{
+    <div id="nakitSaveBanner"
+         class="alert border-0 mb-3 d-flex align-items-center"
+         style="background:rgba(16,185,129,.12);color:#d1fae5;
+                border:1px solid rgba(16,185,129,.28)!important;
+                border-radius:12px;gap:10px;">
+        <i class="fas fa-check-circle" style="font-size:1.15rem;color:#10b981;flex-shrink:0;"></i>
+        <span class="small font-weight-bold">@savedOk</span>
+        <button type="button" onclick="this.closest('#nakitSaveBanner').remove()"
+                class="ml-auto btn btn-sm"
+                style="background:transparent;border:none;color:#6ee7b7;font-size:1rem;line-height:1;">✕</button>
+    </div>
+}
+
+<div class="nakit-page pb-4 w-100">
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Toplam Nakit Girişi</div>
+                        <div class="metric" id="nakitMetricIn">₺1,24M</div>
+                        <div class="small trend-up mt-2"><i class="fas fa-arrow-trend-up mr-1"></i>%6,1</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(16, 185, 129, 0.18); color: #10b981;">
+                        <i class="fas fa-arrow-trend-up" aria-hidden="true"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Toplam Nakit Çıkışı</div>
+                        <div class="metric" id="nakitMetricOut">₺1,08M</div>
+                        <div class="small trend-down mt-2"><i class="fas fa-arrow-trend-down mr-1"></i>%3,4</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">
+                        <i class="fas fa-arrow-trend-down" aria-hidden="true"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Net Nakit Akışı</div>
+                        <div class="metric" id="nakitMetricNet" style="color:#10b981;">₺160K</div>
+                        <div class="small trend-up mt-2"><i class="fas fa-equals mr-1"></i>Pozitif</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(59, 130, 246, 0.18); color: #93c5fd;">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Kasadaki Mevcut Nakit</div>
+                        <div class="metric" id="nakitMetricCash">₺540K</div>
+                        <div class="small text-finalys-muted mt-2"><i class="fas fa-tint mr-1" style="color:#38bdf8;"></i>Likidite</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(148, 163, 184, 0.14); color: #cbd5e1;">
+                        <i class="fas fa-tint" aria-hidden="true" title="Likitidite"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card nakit-liquidity border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-12 col-lg-4 mb-3 mb-lg-0">
+                    <div class="liq-title mb-2">LİKİTİDİTE — CARİ ORAN (BORÇ ÖDEME GÜCÜ)</div>
+                    <div class="d-flex align-items-baseline flex-wrap">
+                        <div class="liq-value mr-3" id="liqRatioDisplay">2,1</div>
+                        <span class="badge badge-pill px-3 py-2" id="liqZoneBadge" style="font-size:0.8rem;border-radius:999px;">Güvenli</span>
+                    </div>
+                    <p class="text-finalys-muted small mb-0 mt-2" id="liqExplain">
+                        0–1 riskli, 1–2 normal, 2+ güvenli bölge. İşletmeniz kısa vadeli borçlarını ödeme konusunda yüksek kabiliyete sahip.
+                    </p>
+                </div>
+                <div class="col-12 col-lg-8">
+                    <div class="chart-wrap chart-wrap-sm">
+                        <canvas id="chartLiquidityGauge"></canvas>
+                    </div>
+                    <div class="d-flex flex-wrap justify-content-center justify-content-lg-end mt-2 small text-finalys-muted">
+                        <span class="mr-3 mb-1"><span class="d-inline-block rounded mr-1" style="width:10px;height:10px;background:#ef4444;vertical-align:middle;"></span>0–1 Riskli</span>
+                        <span class="mr-3 mb-1"><span class="d-inline-block rounded mr-1" style="width:10px;height:10px;background:#f59e0b;vertical-align:middle;"></span>1–2 Normal</span>
+                        <span class="mb-1"><span class="d-inline-block rounded mr-1" style="width:10px;height:10px;background:#10b981;vertical-align:middle;"></span>2+ Güvenli</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card panel-card border-0 shadow-sm mb-4 w-100">
+        <div class="card-header">Nakit Akışı Trendi</div>
+        <div class="card-body pt-2">
+            <p class="text-finalys-muted small mb-3" id="nakitSubtitleTrend">Aylık giriş/çıkış ve kümülatif bakiye</p>
+            <div class="chart-wrap chart-wrap-lg">
+                <canvas id="chartCashflowTrend"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4 no-gutters mx-0">
+        <div class="col-12 col-lg-6 mb-4 mb-lg-0 pr-lg-3">
+            <div class="card panel-card border-0 shadow-sm h-100">
+                <div class="card-header">Nakit Çıkış Dağılımı</div>
+                <div class="card-body pt-2 d-flex flex-column">
+                    <p class="text-finalys-muted small mb-2">Personel, kira, vergi, tedarikçi</p>
+                    <div class="chart-wrap chart-wrap-sm flex-grow-1">
+                        <canvas id="chartOutPie"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6 pl-lg-0">
+            <div class="card panel-card border-0 shadow-sm h-100">
+                <div class="card-header">Nakit Giriş Dağılımı</div>
+                <div class="card-body pt-2 d-flex flex-column">
+                    <p class="text-finalys-muted small mb-2">Satışlar, tahsilatlar, diğer</p>
+                    <div class="chart-wrap chart-wrap-sm flex-grow-1">
+                        <canvas id="chartInPie"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="nakit-ai-box mb-4 w-100">
+        <div class="d-flex align-items-start">
+            <span class="rounded d-flex align-items-center justify-content-center mr-3" style="width:2.5rem;height:2.5rem;background:rgba(59,130,246,.25);color:#f8fafc;">
+                <i class="fas fa-bolt"></i>
+            </span>
+            <div>
+                <div class="ai-title mb-1">YAPAY ZEKA ÖNGÖRÜSÜ</div>
+                <p class="text-light small mb-0" id="nakitInsightText" style="line-height:1.55;"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm" style="background:#1e293b;border-radius:12px;border:1px solid rgba(148,163,184,.12)!important;">
+        <div class="card-header border-bottom-0 pb-0 pt-3 px-3" style="background:transparent;">
+            <span class="font-weight-bold text-white">Nakit Hareketleri</span>
+            <span class="text-finalys-muted small d-block mt-1">Tarih · Kategori · Miktar — veritabanından canlı çekilir</span>
+        </div>
+        <div class="card-body p-0 pt-2">
+            <div class="px-3 pb-2">
+                <div class="row">
+                    <div class="col-12 col-md-3 mb-2">
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Tarih (başlangıç)</div>
+                        <input id="nakitFilterFrom" type="date" class="form-control form-control-sm" style="background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.25);color:#f8fafc;border-radius:12px;" />
+                    </div>
+                    <div class="col-12 col-md-3 mb-2">
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Tarih (bitiş)</div>
+                        <input id="nakitFilterTo" type="date" class="form-control form-control-sm" style="background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.25);color:#f8fafc;border-radius:12px;" />
+                    </div>
+                    <div class="col-12 col-md-3 mb-2">
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Tutar (min)</div>
+                        <input id="nakitFilterMin" type="number" step="1" class="form-control form-control-sm" placeholder="örn. 10000" style="background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.25);color:#f8fafc;border-radius:12px;" />
+                    </div>
+                    <div class="col-12 col-md-3 mb-2">
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Arama (kategori/açıklama)</div>
+                        <input id="nakitFilterText" type="text" class="form-control form-control-sm" placeholder="örn. kira, tedarikçi..." style="background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.25);color:#f8fafc;border-radius:12px;" />
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table nakit-table table-hover mb-0" id="nakitMovementTable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Tarih</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Açıklama</th>
+                            <th class="num" scope="col">Miktar (₺)</th>
+                            <th scope="col" style="width:52px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="nakitMovementTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+

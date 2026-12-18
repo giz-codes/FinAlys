@@ -1,0 +1,195 @@
+
+<div class="gelir-page pb-4 w-100">
+    @* 1. Özet kartları *@
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Toplam Gelir</div>
+                        <div class="metric" id="gelirMetricIncome">₺2,82M</div>
+                        <div class="small trend-up mt-2">
+                            <i class="fas fa-arrow-up mr-1"></i>%8,4 <span class="text-finalys-muted">önceki döneme göre</span>
+                        </div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(59, 130, 246, 0.2); color: #3b82f6;">
+                        <i class="fas fa-money-bill-wave" aria-hidden="true"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Toplam Gider</div>
+                        <div class="metric" id="gelirMetricExpense">₺1,95M</div>
+                        <div class="small trend-down mt-2">
+                            <i class="fas fa-arrow-up mr-1"></i>%3,2 <span class="text-finalys-muted">artış (gider)</span>
+                        </div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">
+                        <i class="fas fa-credit-card" aria-hidden="true"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Net Kâr / Zarar</div>
+                        <div class="metric" style="color: #10b981;" id="gelirMetricNet">₺870K</div>
+                        <div class="small trend-up mt-2">
+                            <i class="fas fa-arrow-up mr-1"></i>%12,1 <span class="text-finalys-muted">önceki döneme göre</span>
+                        </div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(16, 185, 129, 0.18); color: #10b981;">
+                        <i class="fas fa-trophy" aria-hidden="true"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Kâr Marjı (%)</div>
+                        <div class="metric" id="gelirMetricMargin">%30,9</div>
+                        <div class="small trend-up mt-2">
+                            <i class="fas fa-arrow-up mr-1"></i>1,2 pp <span class="text-finalys-muted">marj iyileşmesi</span>
+                        </div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                        <i class="fas fa-percent" aria-hidden="true" title="Kâr marjı"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* 2. Yapay zeka öngörüsü *@
+    <div class="gelir-ai-box mb-4 w-100">
+        <div class="d-flex flex-wrap align-items-start justify-content-between mb-2">
+            <div class="d-flex align-items-center mb-2 mb-md-0">
+                <span class="rounded d-flex align-items-center justify-content-center mr-3" style="width:2.5rem;height:2.5rem;background:rgba(59,130,246,.25);color:#93c5fd;">
+                    <i class="fas fa-bolt"></i>
+                </span>
+                <div>
+                    <div class="ai-title">YAPAY ZEKA ÖNGÖRÜSÜ</div>
+                    <div class="text-light small mt-1 mb-0" id="gelirAiText" style="max-width: 52rem;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* 3. Orta grafik paneli *@
+    <div class="row mb-4 no-gutters mx-0">
+        <div class="col-12 col-lg-8 mb-4 mb-lg-0 pr-lg-3">
+            <div class="card chart-card border-0 shadow-sm h-100">
+                <div class="card-header">Gelir &amp; Gider Trendi</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-3" id="gelirSubtitleTrend">Son 12 ay — karşılaştırmalı sütun grafiği</p>
+                    <div class="chart-wrap">
+                        <canvas id="chartIncomeExpenseTrend"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-4 pl-lg-0">
+            <div class="card chart-card border-0 shadow-sm h-100">
+                <div class="card-header">Gider Dağılımı</div>
+                <div class="card-body pt-2 d-flex flex-column">
+                    <p class="text-finalys-muted small mb-2" id="gelirSubtitleDoughnut">Kategori bazlı yüzde</p>
+                    <div class="chart-wrap chart-wrap-doughnut flex-grow-1">
+                        <canvas id="chartExpenseDistribution"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* 4. Alt grafik paneli *@
+    <div class="row mb-4 no-gutters mx-0">
+        <div class="col-12 col-lg-6 mb-4 mb-lg-0 pr-lg-3">
+            <div class="card chart-card border-0 shadow-sm h-100">
+                <div class="card-header">Kâr / Zarar Dönemsel Analizi</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-3" id="gelirSubtitleArea">Net sonuç — alan grafiği</p>
+                    <div class="chart-wrap">
+                        <canvas id="chartProfitLossArea"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6 pl-lg-0">
+            <div class="card chart-card border-0 shadow-sm h-100">
+                <div class="card-header">Kâr Marjı Trendi</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-3" id="gelirSubtitleLine">Dönemsel marj (%) — çizgi grafiği</p>
+                    <div class="chart-wrap">
+                        <canvas id="chartMarginLine"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* 5. Başabaş analizi *@
+    <h5 class="text-white font-weight-bold mb-3">Başabaş Analizi</h5>
+    <div class="row mb-3">
+        <div class="col-md-4 mb-3 mb-md-0">
+            <div class="card mini-stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-finalys-muted small mb-1">Sabit Maliyetler</div>
+                    <div class="h4 mb-0 font-weight-bold text-white">₺420K</div>
+                    <div class="small text-finalys-muted mt-1"><i class="fas fa-anchor mr-1 text-primary"></i>Aylık sabit yük</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3 mb-md-0">
+            <div class="card mini-stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-finalys-muted small mb-1">Değişken Maliyet Oranı</div>
+                    <div class="h4 mb-0 font-weight-bold" style="color:#3b82f6;">%42</div>
+                    <div class="small text-finalys-muted mt-1"><i class="fas fa-sliders-h mr-1" style="color:#3b82f6;"></i>Birim başına</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card mini-stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-finalys-muted small mb-1">Başabaş Noktası</div>
+                    <div class="h4 mb-0 font-weight-bold" style="color:#10b981;">₺724K</div>
+                    <div class="small text-finalys-muted mt-1"><i class="fas fa-balance-scale mr-1 text-success"></i>Aylık gelir eşiği</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card chart-card border-0 shadow-sm mb-4 w-100">
+        <div class="card-header">Başabaş Noktası Grafiği</div>
+        <div class="card-body pt-2">
+            <p class="text-finalys-muted small mb-3" id="gelirSubtitleBreakEven">Maliyet ve gelir eğrilerinin kesişimi — hacim (bin birim)</p>
+            <div class="chart-wrap chart-wrap-lg">
+                <canvas id="chartBreakEven"></canvas>
+            </div>
+        </div>
+    </div>
+
+    @* 6. Detaylı tablo *@
+    <div class="card border-0 shadow-sm" style="background:#1e293b;border-radius:12px;border:1px solid rgba(148,163,184,.12)!important;">
+        <div class="card-header border-bottom-0 pb-0 pt-3 px-3" style="background:transparent;">
+            <span class="font-weight-bold text-white">Dönemsel Gelir Tablosu Detayı</span>
+            <span class="text-finalys-muted small d-block mt-1" id="gelirTableHint">Aylık kırılım (örnek veri)</span>
+        </div>
+        <div class="card-body p-0 pt-2">
+            <div class="table-responsive">
+                <table class="table table-gelir table-hover mb-0">
+                    <thead id="gelirDetailThead"></thead>
+                    <tbody id="gelirDetailTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+

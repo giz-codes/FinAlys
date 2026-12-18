@@ -1,0 +1,227 @@
+    <script type="application/json" id="finalys-page-data-risk">@Html.Raw(ViewBag.PageDataJsonRisk as string ?? "{}")</script>
+    <script>
+        (function () {
+            if (!document.getElementById('chartRiskMatrix')) return;
+
+            var green = '#10b981';
+            var red = '#ef4444';
+            var amber = '#f59e0b';
+            var blue = '#3b82f6';
+            var gray = '#64748b';
+            var grid = 'rgba(148, 163, 184, 0.14)';
+            var text = '#94a3b8';
+
+            Chart.defaults.global.defaultFontFamily = "'Inter', 'Segoe UI', sans-serif";
+            Chart.defaults.global.legend.labels.fontColor = text;
+
+            var charts = {};
+            var currentPeriod = 'monthly';
+
+            function destroyChart(k) {
+                if (charts[k]) { charts[k].destroy(); charts[k] = null; }
+            }
+
+            function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+            function riskTierLabel(pct) {
+                if (pct >= 75) return 'Kritik Risk';
+                if (pct > 50) return 'Yükselen Risk';
+                return 'Düşük Risk';
+            }
+
+            function riskTierColor(pct) {
+                if (pct >= 75) return '#fca5a5';
+                if (pct > 50) return '#fde047';
+                return '#6ee7b7';
+            }
+
+            function updateRiskScoreCard(pct) {
+                var card = document.getElementById('raRiskScoreCard');
+                if (!card) return;
+                card.classList.remove('ra-score-card--warn', 'ra-score-card--crit');
+                if (pct > 75) card.classList.add('ra-score-card--crit');
+                else if (pct > 50) card.classList.add('ra-score-card--warn');
+            }
+
+            var pageDataJsonEl = document.getElementById('finalys-page-data-risk');
+            var PERIOD_DATA = pageDataJsonEl ? JSON.parse(pageDataJsonEl.textContent) : {};
+
+            function getData(period) {
+                return clone(PERIOD_DATA[period] || PERIOD_DATA.monthly);
+            }
+
+            function fmtTr(n) {
+                return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            }
+
+            function fmtDateTR(iso) {
+                if (!iso) return '—';
+                var p = iso.split('-');
+                return p[2] + '.' + p[1] + '.' + p[0];
+            }
+
+            function fmtFxSigned(n) {
+                var abs = fmtTr(Math.abs(Math.round(n)));
+                if (n > 0) return 'Net +₺' + abs;
+                if (n < 0) return 'Net −₺' + abs;
+                return 'Net ₺0';
+            }
+
+            function etkiBadgeClass(e) {
+                if (e === 'Yüksek') return 'badge-danger';
+                if (e === 'Orta') return 'badge-warning text-dark';
+                return 'badge-success';
+            }
+
+            function updateSummary(s) {
+                document.getElementById('raMetricRisk').textContent = '%' + s.riskPct;
+                var lbl = document.getElementById('raMetricRiskLabel');
+                if (lbl) {
+                    lbl.textContent = riskTierLabel(s.riskPct);
+                    lbl.style.color = riskTierColor(s.riskPct);
+                }
+                document.getElementById('raMetricCritical').textContent = String(s.critical);
+                updateRiskScoreCard(s.riskPct);
+            }
+
+            function buildMatrix(d) {
+                destroyChart('matrix');
+                var cv = document.getElementById('chartRiskMatrix');
+                var empty = document.getElementById('raMatrixEmpty');
+                if (!cv) return;
+                var bubbles = d.bubbles || [];
+                if (empty) empty.style.display = bubbles.length ? 'none' : 'block';
+                var sets = bubbles.map(function (b) {
+                    return {
+                        label: b.label,
+                        data: [{ x: b.x, y: b.y, r: b.r }],
+                        backgroundColor: b.fill,
+                        borderColor: b.stroke,
+                        borderWidth: 2,
+                        detail: b.detail
+                    };
+                });
+                charts.matrix = new Chart(cv, {
+                    type: 'bubble',
+                    data: { datasets: sets },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: { position: 'bottom' },
+                        tooltips: {
+                            callbacks: {
+                                label: function (item, data) {
+                                    var ds = data.datasets[item.datasetIndex];
+                                    return [ds.label + ': ' + ds.detail, 'Etki %' + item.xLabel + ' · Olasılık %' + item.yLabel];
+                                }
+                            }
+                        },
+                        scales: {
+                            xAxes: [{
+                                scaleLabel: { display: true, labelString: 'Etki (%) — parasal pay', fontColor: text },
+                                ticks: { min: 0, max: 100, stepSize: 20, fontColor: text, callback: function (v) { return v + '%'; } },
+                                gridLines: { color: grid }
+                            }],
+                            yAxes: [{
+                                scaleLabel: { display: true, labelString: 'Olasılık (%) — kayıt oranı', fontColor: text },
+                                ticks: { min: 0, max: 100, stepSize: 20, fontColor: text, callback: function (v) { return v + '%'; } },
+                                gridLines: { color: grid }
+                            }]
+                        }
+                    }
+                });
+            }
+
+            function renderPriorities(items) {
+                var box = document.getElementById('raPriorityList');
+                if (!box) return;
+                if (!items || !items.length) {
+                    box.innerHTML = '<div class="text-finalys-muted small">Veri bulunamadı.</div>';
+                    return;
+                }
+                var html = '';
+                items.forEach(function (i) {
+                    var tier = i.score >= 75 ? 'Kritik' : (i.score > 50 ? 'Yüksek' : (i.score > 0 ? 'İzleniyor' : 'Temiz'));
+                    html += '<div class="mb-3">';
+                    html += '<div class="d-flex justify-content-between align-items-center">';
+                    html += '<span class="font-weight-bold text-white">' + finalysEsc(i.label) + '</span>';
+                    html += '<span class="small" style="color:' + i.color + ';">' + tier + ' · %' + i.score + '</span></div>';
+                    html += '<div class="progress my-1" style="height:6px;background:rgba(148,163,184,.15);"><div class="progress-bar" style="width:' + i.score + '%;background:' + i.color + ';"></div></div>';
+                    html += '<div class="text-finalys-muted small">' + finalysEsc(i.detail) + '</div></div>';
+                });
+                box.innerHTML = html;
+            }
+
+            function renderTable(rows) {
+                var tb = document.getElementById('raDetailTbody');
+                if (!tb) return;
+                var html = '';
+                if (!rows || rows.length === 0) {
+                    tb.innerHTML = '<tr><td colspan="5" class="text-center text-finalys-muted py-4">Henüz anormal veya yüksek tutarlı işlem tespit edilmedi.</td></tr>';
+                    return;
+                }
+                rows.forEach(function (r) {
+                    html += '<tr>';
+                    html += '<td class="font-weight-bold">' + finalysEsc(r.ad) + '</td>';
+                    html += '<td>' + finalysEsc(r.kat) + '</td>';
+                    html += '<td><span class="badge ' + etkiBadgeClass(r.etki) + '">' + finalysEsc(r.etki) + '</span></td>';
+                    html += '<td>' + finalysEsc(r.aks) + '</td>';
+                    html += '<td style="font-variant-numeric:tabular-nums;">' + fmtDateTR(r.son) + '</td>';
+                    html += '</tr>';
+                });
+                tb.innerHTML = html;
+            }
+
+            function setPeriodButtons(period) {
+                ['finalysPeriodMonthly', 'finalysPeriodQuarterly', 'finalysPeriodYearly'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.classList.remove('active');
+                });
+                var m = { monthly: 'finalysPeriodMonthly', quarterly: 'finalysPeriodQuarterly', yearly: 'finalysPeriodYearly' };
+                var btn = document.getElementById(m[period]);
+                if (btn) btn.classList.add('active');
+            }
+
+            function refreshAll(period, jitter) {
+                currentPeriod = period || currentPeriod;
+                var d = getData(currentPeriod, jitter || 0);
+                setPeriodButtons(currentPeriod);
+                var raAi = document.getElementById('raAiProjectionText');
+                if (raAi && d.riskAiText) raAi.textContent = d.riskAiText;
+                buildMatrix(d);
+                renderPriorities(d.priorities);
+                renderTable(d.rows);
+                window.requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
+            }
+
+            function bindPeriod() {
+                var m = document.getElementById('finalysPeriodMonthly');
+                var q = document.getElementById('finalysPeriodQuarterly');
+                var y = document.getElementById('finalysPeriodYearly');
+                if (m) m.addEventListener('click', function () { refreshAll('monthly', 0); });
+                if (q) q.addEventListener('click', function () { refreshAll('quarterly', 0); });
+                if (y) y.addEventListener('click', function () { refreshAll('yearly', 0); });
+            }
+
+            function bindRefresh() {
+                var btn = document.getElementById('finalysBtnRefresh');
+                var icon = document.getElementById('finalysRefreshIcon');
+                var label = document.getElementById('finalysRefreshLabel');
+                if (!btn) return;
+                btn.addEventListener('click', function () {
+                    btn.disabled = true;
+                    if (icon) {
+                        icon.classList.add('fa-spin');
+                        icon.classList.remove('fa-arrows-rotate');
+                        icon.classList.add('fa-spinner');
+                    }
+                    if (label) label.textContent = 'Yükleniyor…';
+                    window.location.reload();
+                });
+            }
+
+            refreshAll('monthly', 0);
+            bindPeriod();
+            bindRefresh();
+        })();
+    </script>

@@ -1,0 +1,36 @@
+@{
+    ViewData["Title"] = "Nakit & Gelir-Gider";
+    ViewData["PageHeading"] = "Nakit & Gelir-Gider";
+    ViewData["PageSubheading"] = "Gelir ve gider kırılımı, aylık karşılaştırma, net nakit akışı ve tahmini KDV/vergi özeti — kayıtlı verilerinizden hesaplanır.";
+    var sekme = (Context.Request.Query["sekme"].ToString() ?? "").ToLowerInvariant();
+    if (sekme != "nakit" && sekme != "vergi") { sekme = "gelir"; }
+}
+
+@section Styles {
+    <partial name="_GelirStyles" />
+    <partial name="_NakitStyles" />
+    <partial name="_VergiStyles" />
+}
+
+<partial name="_SectionTabsStyles" />
+
+<ul class="nav nav-pills finalys-tabs mb-4" id="ngTabs" role="tablist">
+    <li class="nav-item"><a class="nav-link@(sekme == "gelir" ? " active" : "")" data-toggle="pill" href="#ngPaneGelir" role="tab">Gelir &amp; Gider</a></li>
+    <li class="nav-item"><a class="nav-link@(sekme == "nakit" ? " active" : "")" data-toggle="pill" href="#ngPaneNakit" role="tab">Nakit Akışı</a></li>
+    <li class="nav-item"><a class="nav-link@(sekme == "vergi" ? " active" : "")" data-toggle="pill" href="#ngPaneVergi" role="tab">KDV / Vergi Özeti</a></li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade@(sekme == "gelir" ? " show active" : "")" id="ngPaneGelir" role="tabpanel"><partial name="_GelirBody" /></div>
+    <div class="tab-pane fade@(sekme == "nakit" ? " show active" : "")" id="ngPaneNakit" role="tabpanel"><partial name="_NakitBody" /></div>
+    <div class="tab-pane fade@(sekme == "vergi" ? " show active" : "")" id="ngPaneVergi" role="tabpanel"><partial name="_VergiBody" /></div>
+</div>
+
+@section Scripts {
+    <script src="~/vendor/chart.js/Chart.min.js"></script>
+    <partial name="_GelirScripts" />
+    <partial name="_NakitScripts" />
+    <partial name="_VergiScripts" />
+    <partial name="_SectionTabsScripts" />
+    <partial name="_EmptyStateScripts" />
+}

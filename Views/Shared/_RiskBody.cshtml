@@ -1,0 +1,63 @@
+
+<div class="ra-page pb-4 w-100">
+    <div class="row mb-4">
+        <div class="col-lg-8 mb-4 mb-lg-0">
+            <div class="card panel-card border-0 shadow-sm h-100">
+                <div class="card-header">Isı Haritası ve Risk Matrisi</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-3">Yatay eksen: etki (%) · Dikey eksen: olasılık (%) — kayıtlarınızdan hesaplanır.</p>
+                    <div class="ra-matrix-shell border border-secondary border-opacity-25">
+                        <div class="chart-inner">
+                            <canvas id="chartRiskMatrix"></canvas>
+                        </div>
+                    </div>
+                    <div class="text-finalys-muted small text-center mt-2" id="raMatrixEmpty" style="display:none;">Henüz belirgin bir risk sinyali yok.</div>
+                    <div class="finalys-howto">Sağ üst köşe en yüksek risk; balonun üzerine gelince tutarlar görünür.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card panel-card border-0 shadow-sm h-100">
+                <div class="card-header">Risk Öncelik Durumu</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-3">Skor = etki ve olasılığın ortalaması (%).</p>
+                    <div id="raPriorityList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ra-ai-box mb-4">
+        <div class="d-flex align-items-start">
+            <div class="mr-3 mt-1" style="color:#fca5a5;font-size:1.35rem;"><i class="fas fa-robot"></i></div>
+            <div>
+                <div class="ai-title mb-2">YAPAY ZEKA RİSK PROJEKSİYONU</div>
+                <p class="mb-0 text-white" id="raAiProjectionText" style="font-size:0.95rem;line-height:1.55;font-weight:500;"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm" style="background:#1e293b;border-radius:12px;border:1px solid rgba(148,163,184,.12)!important;">
+        <div class="card-header border-bottom-0 pb-0 pt-3 px-3" style="background:transparent;">
+            <span class="font-weight-bold text-white">Kritik Risk Tablosu</span>
+            <span class="text-finalys-muted small d-block mt-1">Tanım, kategori, etki ve aksiyon özeti</span>
+        </div>
+        <div class="card-body p-0 pt-2">
+            <div class="table-responsive">
+                <table class="table ra-table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Risk Tanımı</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Etki Seviyesi</th>
+                            <th scope="col">Aksiyon Planı</th>
+                            <th scope="col">Son Kontrol</th>
+                        </tr>
+                    </thead>
+                    <tbody id="raDetailTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+

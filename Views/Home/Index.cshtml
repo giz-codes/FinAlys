@@ -1,0 +1,720 @@
+﻿@{
+    ViewData["Title"] = "Ana Sayfa";
+    ViewData["PageHeading"] = "Genel Bakış";
+    ViewData["PageSubheading"] = "Finansal sağlık, trendler ve modül özetleri tek ekranda.";
+}
+
+@section Styles {
+    <style>
+        .ix-page { width: 100%; max-width: 100%; }
+
+        .ix-hero {
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.98) 0%, rgba(15, 23, 42, 0.98) 48%, rgba(30, 41, 59, 0.92) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(59, 130, 246, 0.06);
+            padding: 1.5rem 1.35rem 1.65rem;
+            margin-bottom: 1.75rem;
+        }
+
+        @@media (min-width: 992px) {
+            .ix-hero { padding: 2rem 2.25rem 2.15rem; }
+        }
+
+        .ix-hero-title {
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-bottom: 0.35rem;
+        }
+
+        .ix-hero-headline {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #f8fafc;
+            margin-bottom: 1.25rem;
+        }
+
+        @@media (min-width: 992px) {
+            .ix-hero-headline { font-size: 1.55rem; margin-bottom: 0; }
+        }
+
+        .ix-donut-wrap {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin-left: auto;
+            margin-right: auto;
+            flex-shrink: 0;
+        }
+
+        @@media (min-width: 992px) {
+            .ix-donut-wrap { width: 260px; height: 260px; margin-left: 0; margin-right: 0; }
+        }
+
+        .ix-donut-wrap canvas { max-width: 100%; }
+
+        .ix-donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .ix-donut-pct {
+            font-size: 2.35rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #f8fafc;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ix-donut-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-top: 0.35rem;
+        }
+
+        .ix-ai-summary {
+            border-radius: 14px;
+            background: linear-gradient(120deg, rgba(59, 130, 246, 0.12) 0%, rgba(15, 23, 42, 0.65) 45%, rgba(16, 185, 129, 0.08) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.22);
+            padding: 1.15rem 1.25rem;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .ix-ai-summary .ix-ai-badge {
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: #93c5fd;
+            margin-bottom: 0.65rem;
+        }
+
+        .ix-ai-summary p {
+            margin: 0;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+            font-weight: 500;
+        }
+
+        .ix-panel {
+            border-radius: 14px;
+            background: linear-gradient(165deg, #1e293b 0%, #172033 100%);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+            overflow: hidden;
+            height: 100%;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .ix-panel:hover {
+            border-color: rgba(59, 130, 246, 0.22);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+        }
+
+        .ix-panel .ix-panel-h {
+            padding: 0.85rem 1.1rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: #f1f5f9;
+            background: rgba(15, 23, 42, 0.35);
+        }
+
+        .ix-panel .ix-panel-b { padding: 1rem 1.1rem 1.15rem; }
+
+        .ix-chart-wrap {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            height: 300px;
+            min-height: 260px;
+        }
+
+        @@media (min-width: 1400px) {
+            .ix-chart-wrap { height: 320px; }
+        }
+
+        .ix-chart-wrap > canvas { max-width: 100%; }
+
+        .ix-budget-track {
+            height: 12px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            overflow: hidden;
+            margin-bottom: 0.85rem;
+        }
+
+        .ix-budget-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #3b82f6 0%, #10b981 100%);
+            box-shadow: 0 0 16px rgba(59, 130, 246, 0.35);
+            transition: width 0.5s ease;
+        }
+
+        .ix-risk-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-bottom: 0.75rem;
+        }
+
+        .ix-risk-pill--low { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+        .ix-risk-pill--med { background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .ix-risk-pill--high { background: rgba(239, 68, 68, 0.18); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.38); }
+
+        .ix-fis-row {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.55rem 0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+        }
+
+        .ix-fis-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+        .ix-fis-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .ix-notif-section {
+            border-radius: 16px;
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
+            padding: 1.15rem 1.2rem 1.25rem;
+        }
+
+        .ix-notif-section h2 {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #f8fafc;
+            margin: 0 0 0.15rem;
+            letter-spacing: -0.02em;
+        }
+
+        .ix-notif-feed {
+            max-height: 340px;
+            overflow-y: auto;
+            margin-top: 0.85rem;
+            padding-right: 0.25rem;
+        }
+
+        .ix-notif-item {
+            display: flex;
+            gap: 0.85rem;
+            padding: 0.75rem 0.85rem;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.10);
+            margin-bottom: 0.65rem;
+            border-left: 3px solid rgba(59, 130, 246, 0.55);
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .ix-notif-item:hover {
+            background: rgba(59, 130, 246, 0.08);
+            border-color: rgba(59, 130, 246, 0.2);
+        }
+
+        .ix-notif-item.ix-notif-item--warn { border-left-color: rgba(245, 158, 11, 0.85); }
+        .ix-notif-item.ix-notif-item--crit { border-left-color: rgba(239, 68, 68, 0.85); }
+
+        .ix-notif-icon {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.95rem;
+        }
+
+        .ix-notif-meta { font-size: 0.68rem; color: #94a3b8; margin-top: 0.25rem; }
+
+        #finalysBtnRefresh:disabled { opacity: 0.75; cursor: wait; }
+    </style>
+}
+
+<div class="ix-page pb-4 w-100">
+    <section class="ix-hero" aria-labelledby="ixHealthHeading">
+        <div class="ix-hero-title" id="ixHealthHeading">İşletme Finansal Sağlık Merkezi</div>
+        <div class="row align-items-center">
+            <div class="col-lg-5 text-center text-lg-left mb-4 mb-lg-0">
+                <div class="ix-hero-headline d-lg-none">Genel Sağlık Skoru</div>
+                <div class="ix-donut-wrap">
+                    <canvas id="chartIxHealth" aria-hidden="true"></canvas>
+                    <div class="ix-donut-center">
+                        <div class="ix-donut-pct" id="ixHealthPct">%88</div>
+                        <div class="ix-donut-label">Genel Skor</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="ix-hero-headline d-none d-lg-block mb-3">Genel Sağlık Skoru</div>
+                <div class="ix-ai-summary">
+                    <div class="ix-ai-badge"><i class="fas fa-robot mr-1"></i> YAPAY ZEKA ÖZETİ</div>
+                    <p id="ixAiSummaryText"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4 mb-lg-0">
+            <div class="ix-panel h-100">
+                <div class="ix-panel-h">Gelir vs Gider Trendi</div>
+                <div class="ix-panel-b pt-2">
+                    <p class="text-finalys-muted small mb-2" id="ixSubTrend">Yıl içi kârlılık performansı (düzgünleştirilmiş)</p>
+                    <div class="ix-chart-wrap">
+                        <canvas id="chartIxTrend"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="ix-panel h-100">
+                <div class="ix-panel-h">Nakit Rezervi ve Likitidite</div>
+                <div class="ix-panel-b pt-2">
+                    <p class="text-finalys-muted small mb-2" id="ixSubLiq">Hazır değerlerin kısa vadeli borca oranı (%, simülasyon)</p>
+                    <div class="ix-chart-wrap">
+                        <canvas id="chartIxLiquidity"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-4 mb-4 mb-lg-0">
+            <div class="ix-panel h-100">
+                <div class="ix-panel-h"><i class="fas fa-chart-pie mr-2 text-primary"></i>Bütçe Performansı</div>
+                <div class="ix-panel-b">
+                    <div class="d-flex justify-content-between align-items-baseline mb-2">
+                        <span class="text-finalys-muted small font-weight-bold">Gerçekleşme</span>
+                        <span class="text-white font-weight-bold" id="ixBudgetPct">%87</span>
+                    </div>
+                    <div class="ix-budget-track" role="progressbar" aria-valuenow="87" aria-valuemin="0" aria-valuemax="100" aria-label="Bütçe gerçekleşme">
+                        <div class="ix-budget-fill" id="ixBudgetBar" style="width:87%;"></div>
+                    </div>
+                    <div class="d-flex justify-content-between small">
+                        <span class="text-finalys-muted">Hedef (YTD)</span>
+                        <span class="text-finalys-muted" id="ixBudgetTarget">₺4,20M</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mt-1">
+                        <span class="text-finalys-muted">Gerçekleşen</span>
+                        <span class="text-white font-weight-bold" id="ixBudgetActual">₺3,65M</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4 mb-lg-0">
+            <div class="ix-panel h-100">
+                <div class="ix-panel-h"><i class="fas fa-shield mr-2 text-warning"></i>Aktif Risk Seviyesi</div>
+                <div class="ix-panel-b">
+                    <div id="ixRiskPill" class="ix-risk-pill ix-risk-pill--low"><span class="rounded-circle d-inline-block" style="width:8px;height:8px;background:#10b981;"></span> Düşük</div>
+                    <p class="text-finalys-muted small mb-0" style="line-height:1.55;" id="ixRiskTop">En kritik: Operasyonel gider hızı — önerilen aksiyon mevcut.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="ix-panel h-100">
+                <div class="ix-panel-h"><i class="fas fa-receipt mr-2 text-info"></i>Son Fiş İşleme Durumu</div>
+                <div class="ix-panel-b">
+                    <div id="ixFisList"></div>
+                    <p class="small mt-2 mb-0" style="color:#fde68a;" id="ixFisWarn"><i class="fas fa-bolt mr-1"></i> Verimlilik: Ofis harcamaları hedefin %6 üzerinde.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="ix-notif-section" aria-labelledby="ixNotifHeading">
+        <h2 id="ixNotifHeading">AI Finansal Bildirimler</h2>
+        <p class="text-finalys-muted small mb-0">Vergi, risk, nakit ve fiş modüllerinden gelen kritik uyarılar</p>
+        <div class="ix-notif-feed" id="ixNotifFeed"></div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/vendor/chart.js/Chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script type="application/json" id="finalys-page-data">@Html.Raw(ViewBag.PageDataJson as string ?? "{}")</script>
+    <script>
+        (function () {
+            if (!document.getElementById('chartIxHealth')) return;
+
+            var blue = '#3b82f6';
+            var green = '#10b981';
+            var red = '#ef4444';
+            var amber = '#f59e0b';
+            var grid = 'rgba(148, 163, 184, 0.14)';
+            var text = '#94a3b8';
+
+            Chart.defaults.global.defaultFontFamily = "'Inter', 'Segoe UI', sans-serif";
+            Chart.defaults.global.legend.labels.fontColor = text;
+
+            var charts = {};
+            var currentPeriod = 'monthly';
+
+            function destroyChart(k) {
+                if (charts[k]) { charts[k].destroy(); charts[k] = null; }
+            }
+
+            function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+            var pageDataJsonEl = document.getElementById('finalys-page-data');
+            var DATA = pageDataJsonEl ? JSON.parse(pageDataJsonEl.textContent) : {};
+
+            function setPageData(newData) {
+                DATA = newData || DATA;
+                setPeriodButtons(currentPeriod);
+                refreshAll(currentPeriod, 0);
+            }
+
+            function getData(period, jitter) {
+                var d = clone(DATA[period] || DATA.monthly);
+                return d;
+            }
+
+            function fmtTr(n) {
+                return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            }
+
+            function fmtMoneyShort(n) {
+                if (n >= 1000000) {
+                    var m = n / 1000000;
+                    return '₺' + (Math.round(m * 100) / 100).toString().replace('.', ',') + 'M';
+                }
+                if (n >= 1000) return '₺' + fmtTr(Math.round(n / 1000)) + 'K';
+                return '₺' + fmtTr(n);
+            }
+
+            function setRiskUI(level, text) {
+                var pill = document.getElementById('ixRiskPill');
+                var top = document.getElementById('ixRiskTop');
+                if (top) top.textContent = text;
+                if (!pill) return;
+                pill.className = 'ix-risk-pill ';
+                if (level === 'high') {
+                    pill.className += 'ix-risk-pill--high';
+                    pill.innerHTML = '<span class="rounded-circle d-inline-block" style="width:8px;height:8px;background:#ef4444;"></span> Yüksek';
+                } else if (level === 'med') {
+                    pill.className += 'ix-risk-pill--med';
+                    pill.innerHTML = '<span class="rounded-circle d-inline-block" style="width:8px;height:8px;background:#f59e0b;"></span> Orta';
+                } else {
+                    pill.className += 'ix-risk-pill--low';
+                    pill.innerHTML = '<span class="rounded-circle d-inline-block" style="width:8px;height:8px;background:#10b981;"></span> Düşük';
+                }
+            }
+
+            function renderFis(list, warn) {
+                var el = document.getElementById('ixFisList');
+                var w = document.getElementById('ixFisWarn');
+                if (w) w.textContent = warn;
+                if (!el) return;
+                var html = '';
+                list.forEach(function (r) {
+                    var col = r.st === 'warn' ? amber : green;
+                    html += '<div class="ix-fis-row">';
+                    html += '<span class="ix-fis-dot" style="background:' + col + ';box-shadow:0 0 8px ' + col + '55;"></span>';
+                    html += '<div class="flex-grow-1 min-w-0">';
+                    html += '<div class="text-white font-weight-bold small text-truncate" title="' + finalysEsc(r.ad) + '">' + finalysEsc(r.ad) + '</div>';
+                    html += '<div class="text-finalys-muted" style="font-size:0.72rem;">' + finalysEsc(r.dur) + ' · ' + finalysEsc(r.tut) + '</div>';
+                    html += '</div></div>';
+                });
+                el.innerHTML = html;
+            }
+
+            function renderNotifs(items) {
+                var el = document.getElementById('ixNotifFeed');
+                if (!el) return;
+                var html = '';
+                items.forEach(function (n) {
+                    var extra = n.tip === 'crit' ? ' ix-notif-item--crit' : (n.tip === 'warn' ? ' ix-notif-item--warn' : '');
+                    var ic = n.icon;
+                    if (n.tip === 'crit') ic = 'fa-exclamation-triangle';
+                    else if (n.tip === 'info') ic = 'fa-info-circle';
+                    html += '<div class="ix-notif-item' + extra + '">';
+                    html += '<div class="ix-notif-icon" style="background:' + n.bg + ';color:' + n.color + ';"><i class="fas ' + ic + '" aria-hidden="true"></i></div>';
+                    html += '<div class="min-w-0">';
+                    html += '<div class="text-white font-weight-bold small">' + finalysEsc(n.t) + '</div>';
+                    html += '<div class="text-finalys-muted small" style="line-height:1.45;">' + finalysEsc(n.d) + '</div>';
+                    html += '<div class="ix-notif-meta"><i class="far fa-clock mr-1"></i>' + n.z + '</div>';
+                    html += '</div></div>';
+                });
+                el.innerHTML = html;
+            }
+
+            function buildHealth(d) {
+                destroyChart('health');
+                var canvas = document.getElementById('chartIxHealth');
+                var ctx2 = canvas.getContext('2d');
+                var sz = 260;
+                var g = ctx2.createLinearGradient(0, 0, sz, sz);
+                g.addColorStop(0, '#34d399');
+                g.addColorStop(0.45, '#10b981');
+                g.addColorStop(1, '#059669');
+                var rest = 100 - d.health;
+                charts.health = new Chart(canvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Skor', 'Kalan'],
+                        datasets: [{
+                            data: [d.health, rest],
+                            backgroundColor: [g, 'rgba(51, 65, 85, 0.55)'],
+                            borderWidth: 0,
+                            hoverBorderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutoutPercentage: 78,
+                        rotation: -0.5 * Math.PI,
+                        circumference: 2 * Math.PI,
+                        legend: { display: false },
+                        tooltips: { enabled: false }
+                    }
+                });
+                document.getElementById('ixHealthPct').textContent = '%' + d.health;
+            }
+
+            function buildTrend(d) {
+                destroyChart('trend');
+                charts.trend = new Chart(document.getElementById('chartIxTrend'), {
+                    type: 'line',
+                    data: {
+                        labels: d.trendLabels,
+                        datasets: [
+                            {
+                                label: 'Gelir',
+                                data: d.gelir,
+                                borderColor: blue,
+                                backgroundColor: 'rgba(59, 130, 246, 0.06)',
+                                borderWidth: 2.5,
+                                pointRadius: 3,
+                                pointBackgroundColor: '#0f172a',
+                                pointBorderColor: blue,
+                                lineTension: 0.4,
+                                fill: false
+                            },
+                            {
+                                label: 'Gider',
+                                data: d.gider,
+                                borderColor: 'rgba(148, 163, 184, 0.95)',
+                                backgroundColor: 'rgba(148, 163, 184, 0.08)',
+                                borderWidth: 2,
+                                pointRadius: 3,
+                                pointBackgroundColor: '#0f172a',
+                                pointBorderColor: '#94a3b8',
+                                lineTension: 0.4,
+                                fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: { position: 'bottom' },
+                        tooltips: { mode: 'index', intersect: false },
+                        scales: {
+                            xAxes: [{ ticks: { fontColor: text }, gridLines: { color: grid } }],
+                            yAxes: [{
+                                ticks: { fontColor: text },
+                                gridLines: { color: grid, zeroLineColor: grid }
+                            }]
+                        }
+                    }
+                });
+            }
+
+            function buildLiquidity(d) {
+                destroyChart('liq');
+                charts.liq = new Chart(document.getElementById('chartIxLiquidity'), {
+                    type: 'line',
+                    data: {
+                        labels: d.liqLabels,
+                        datasets: [{
+                            label: 'Likitlik oranı',
+                            data: d.liqRatio,
+                            borderColor: green,
+                            backgroundColor: 'rgba(16, 185, 129, 0.18)',
+                            borderWidth: 2,
+                            pointRadius: 2,
+                            lineTension: 0.35,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: { display: false },
+                        tooltips: {
+                            callbacks: {
+                                label: function (item, data) {
+                                    return data.datasets[item.datasetIndex].label + ': ' + item.yLabel + '%';
+                                }
+                            }
+                        },
+                        scales: {
+                            xAxes: [{ ticks: { fontColor: text }, gridLines: { color: grid } }],
+                            yAxes: [{
+                                ticks: {
+                                    fontColor: text,
+                                    callback: function (v) { return v + '%'; }
+                                },
+                                gridLines: { color: grid, zeroLineColor: 'rgba(16, 185, 129, 0.25)' }
+                            }]
+                        }
+                    }
+                });
+            }
+
+            function updateBudget(d) {
+                var p = Math.min(100, Math.max(0, d.budgetPct));
+                document.getElementById('ixBudgetPct').textContent = '%' + p;
+                var bar = document.getElementById('ixBudgetBar');
+                if (bar) bar.style.width = p + '%';
+                var track = bar && bar.parentElement;
+                if (track) track.setAttribute('aria-valuenow', String(p));
+                document.getElementById('ixBudgetTarget').textContent = fmtMoneyShort(d.budgetTarget);
+                document.getElementById('ixBudgetActual').textContent = fmtMoneyShort(d.budgetActual);
+            }
+
+            function updateSubtitles(period) {
+                var t = {
+                    monthly: 'Aylık seriler — gelir ve gider (indeks, düzgünleştirilmiş)',
+                    quarterly: 'Çeyreklik toplamlar — trend karşılaştırması',
+                    yearly: 'Yıllık konsolidasyon — uzun dönem kârlılık'
+                };
+                var l = {
+                    monthly: 'Hazır değer / kısa vadeli borç oranı — aylık (%)',
+                    quarterly: 'Çeyrek ortalama likitlik bandı',
+                    yearly: 'Yıllık likitlik gelişimi'
+                };
+                var st = document.getElementById('ixSubTrend');
+                var sl = document.getElementById('ixSubLiq');
+                if (st) st.textContent = t[period] || t.monthly;
+                if (sl) sl.textContent = l[period] || l.monthly;
+            }
+
+            function refreshAll(period, jitter) {
+                currentPeriod = period || currentPeriod;
+                var d = getData(currentPeriod, jitter || 0);
+                updateSubtitles(currentPeriod);
+                var aiEl = document.getElementById('ixAiSummaryText');
+                if (aiEl) {
+                    // d.aiText çok satırlı analiz metni olabildiği için UI’da satırları koruyoruz.
+                    aiEl.style.whiteSpace = 'pre-line';
+                    aiEl.textContent = d.aiText || '';
+                }
+                buildHealth(d);
+                buildTrend(d);
+                buildLiquidity(d);
+                updateBudget(d);
+                setRiskUI(d.riskLevel, d.riskTop);
+                renderFis(d.fis, d.fisWarn);
+                renderNotifs(d.notifs);
+                window.requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
+            }
+
+            function setPeriodButtons(period) {
+                ['finalysPeriodMonthly', 'finalysPeriodQuarterly', 'finalysPeriodYearly'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.classList.remove('active');
+                });
+                var m = { monthly: 'finalysPeriodMonthly', quarterly: 'finalysPeriodQuarterly', yearly: 'finalysPeriodYearly' };
+                var btn = document.getElementById(m[period]);
+                if (btn) btn.classList.add('active');
+            }
+
+            function bindPeriod() {
+                var m = document.getElementById('finalysPeriodMonthly');
+                var q = document.getElementById('finalysPeriodQuarterly');
+                var y = document.getElementById('finalysPeriodYearly');
+                if (m) m.addEventListener('click', function () { setPeriodButtons('monthly'); refreshAll('monthly', 0); });
+                if (q) q.addEventListener('click', function () { setPeriodButtons('quarterly'); refreshAll('quarterly', 0); });
+                if (y) y.addEventListener('click', function () { setPeriodButtons('yearly'); refreshAll('yearly', 0); });
+            }
+
+            function bindRefresh() {
+                var btn = document.getElementById('finalysBtnRefresh');
+                var icon = document.getElementById('finalysRefreshIcon');
+                var label = document.getElementById('finalysRefreshLabel');
+                if (!btn) return;
+                btn.addEventListener('click', function () {
+                    btn.disabled = true;
+                    if (icon) {
+                        icon.classList.add('fa-spin');
+                        icon.classList.remove('fa-arrows-rotate');
+                        icon.classList.add('fa-spinner');
+                    }
+                    if (label) label.textContent = 'Yükleniyor…';
+                    function done() {
+                        btn.disabled = false;
+                        if (icon) {
+                            icon.classList.remove('fa-spin', 'fa-spinner');
+                            icon.classList.add('fa-arrows-rotate');
+                        }
+                        if (label) label.textContent = 'Yenile';
+                    }
+                    fetch('/api/dashboard/index', { cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+                        .then(function (payload) { setPageData(payload); done(); })
+                        .catch(function () { window.location.reload(); });
+                });
+            }
+
+            setPeriodButtons('monthly');
+            refreshAll('monthly', 0);
+            bindPeriod();
+            bindRefresh();
+
+            if (window.signalR && window.signalR.HubConnectionBuilder) {
+                try {
+                    var conn = new signalR.HubConnectionBuilder()
+                        .withUrl('/dashboardHub')
+                        .withAutomaticReconnect()
+                        .build();
+
+                    conn.on('ReceiptPosted', function () {
+                        fetch('/api/dashboard/index', { cache: 'no-store' })
+                            .then(function (r) { return r.json(); })
+                            .then(function (payload) { setPageData(payload); })
+                            .catch(function () { /* ignore */ });
+                    });
+
+                    conn.start().catch(function () { /* ignore */ });
+                } catch (e) {
+                    /* ignore */
+                }
+            }
+        })();
+    </script>
+    <partial name="_EmptyStateScripts" />
+}

@@ -1,0 +1,526 @@
+@model FinAlys.Models.ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+    ViewData["PageHeading"] = "Profilim";
+    ViewData["PageSubheading"] = "Hesap bilgileriniz, rolünüz ve güvenlik ayarları.";
+    ViewData["HideToolbar"] = true;
+
+    var passwordError = TempData["PasswordError"] as string;
+    var openPasswordModal = string.Equals(TempData["OpenPasswordModal"] as string, "1", StringComparison.Ordinal);
+    var profileError = TempData["ProfileError"] as string;
+    var openProfileModal = string.Equals(TempData["OpenProfileModal"] as string, "1", StringComparison.Ordinal);
+    var deleteError = TempData["DeleteError"] as string;
+    var openDeleteModal = string.Equals(TempData["OpenDeleteModal"] as string, "1", StringComparison.Ordinal);
+}
+
+@section Styles {
+    <style>
+        /* Finansal/analitik tema: ızgara + trend çizgisi (giriş ekranından farklı) */
+        body.finalys-dark {
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='260' viewBox='0 0 720 260' fill='none'%3E%3Cpath d='M0 200 L90 170 L170 185 L260 120 L350 140 L440 80 L530 100 L620 45 L720 60' stroke='%2338bdf8' stroke-opacity='0.10' stroke-width='2'/%3E%3Cpath d='M0 230 L100 215 L200 222 L300 180 L400 190 L500 150 L600 160 L720 120' stroke='%2310b981' stroke-opacity='0.08' stroke-width='2'/%3E%3Cg fill='%2394a3b8' fill-opacity='0.07'%3E%3Crect x='60' y='210' width='14' height='40'/%3E%3Crect x='150' y='200' width='14' height='50'/%3E%3Crect x='240' y='170' width='14' height='80'/%3E%3Crect x='330' y='185' width='14' height='65'/%3E%3Crect x='420' y='140' width='14' height='110'/%3E%3Crect x='510' y='155' width='14' height='95'/%3E%3Crect x='600' y='120' width='14' height='130'/%3E%3C/g%3E%3C/svg%3E"),
+                linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+            background-size: 720px 260px, 40px 40px, 40px 40px;
+            background-position: right bottom, 0 0, 0 0;
+            background-repeat: no-repeat, repeat, repeat;
+            background-attachment: fixed;
+        }
+
+        .pf-page { width: 100%; max-width: 1100px; }
+
+        .pf-card {
+            border-radius: 16px;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .pf-profile {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 1) 0%, rgba(15, 23, 42, 0.92) 100%);
+        }
+
+        .pf-avatar {
+            width: 104px;
+            height: 104px;
+            border-radius: 28px;
+            margin: 0 auto 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.35), rgba(59, 130, 246, 0.12) 55%, rgba(15, 23, 42, 0.9));
+            border: 1px solid rgba(147, 197, 253, 0.35);
+            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.18);
+            color: #bfdbfe;
+            font-size: 2.15rem;
+        }
+
+        .pf-name {
+            font-size: 1.2rem;
+            font-weight: 750;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.25rem;
+        }
+
+        .pf-email {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            margin-bottom: 0.7rem;
+            word-break: break-all;
+        }
+
+        .pf-role {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 750;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.35rem 0.7rem;
+            border-radius: 999px;
+        }
+
+        .pf-role--staff {
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.32);
+            color: #6ee7b7;
+        }
+
+        .pf-role--admin {
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fde68a;
+        }
+
+        .pf-reg {
+            margin-top: 1.15rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.12);
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        .pf-reg strong {
+            display: block;
+            color: #e2e8f0;
+            font-weight: 700;
+            margin-top: 0.2rem;
+        }
+
+        .pf-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 650;
+            letter-spacing: 0.01em;
+            color: #94a3b8;
+            margin-bottom: 0.4rem;
+        }
+
+        .pf-page .form-control.pf-input,
+        .pf-modal .form-control.pf-input,
+        .pf-input {
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            background-image: none !important;
+            border: 1px solid rgba(148, 163, 184, 0.22) !important;
+            color: #ffffff !important;
+            border-radius: 10px;
+            height: calc(1.5em + 0.85rem + 2px);
+            font-size: 0.9rem;
+            width: 100%;
+            -webkit-text-fill-color: #ffffff;
+            caret-color: #ffffff;
+            opacity: 1;
+        }
+
+        .pf-page .form-control.pf-input:focus,
+        .pf-modal .form-control.pf-input:focus,
+        .pf-input:focus {
+            background-color: #1e293b !important;
+            border-color: rgba(59, 130, 246, 0.55) !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 0 0.15rem rgba(59, 130, 246, 0.18) !important;
+        }
+
+        .pf-page .form-control.pf-input[readonly],
+        .pf-page .form-control.pf-input:disabled,
+        .pf-page .form-control.pf-input[readonly]:focus,
+        .pf-modal .form-control.pf-input[readonly],
+        .pf-modal .form-control.pf-input:disabled,
+        .pf-input[readonly],
+        .pf-input:disabled {
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff;
+            opacity: 1;
+            cursor: default;
+        }
+
+        .pf-input::placeholder { color: #94a3b8 !important; opacity: 1; }
+
+        .pf-input:-webkit-autofill,
+        .pf-input:-webkit-autofill:hover,
+        .pf-input:-webkit-autofill:focus {
+            -webkit-text-fill-color: #ffffff;
+            caret-color: #ffffff;
+            box-shadow: 0 0 0 1000px #1e293b inset !important;
+            transition: background-color 9999s ease-out 0s;
+        }
+
+        .pf-field { margin-bottom: 1rem; }
+
+        .pf-modal .modal-content {
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 14px;
+            color: #e2e8f0;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+        }
+
+        .pf-modal .modal-header {
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+            padding: 1rem 1.25rem;
+        }
+
+        .pf-modal .modal-title {
+            font-weight: 750;
+            color: #f8fafc;
+            font-size: 1.05rem;
+        }
+
+        .pf-modal .modal-body { padding: 1.15rem 1.25rem; }
+        .pf-modal .modal-footer {
+            border-top: 1px solid rgba(148, 163, 184, 0.12);
+            padding: 0.85rem 1.25rem;
+        }
+
+        .pf-modal .close {
+            color: #94a3b8;
+            text-shadow: none;
+            opacity: 0.85;
+        }
+
+        .pf-modal .close:hover { color: #fff; opacity: 1; }
+
+        .pf-alert-err {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            padding: 0.7rem 0.9rem;
+        }
+    </style>
+}
+
+@if (TempData["OkMessage"] is string okMsg && !string.IsNullOrWhiteSpace(okMsg))
+{
+    <div class="alert mb-3" style="background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;border-radius:12px;">
+        <i class="fas fa-circle-check mr-2" aria-hidden="true"></i>@okMsg
+    </div>
+}
+
+@if (!Model.IsAuthenticated)
+{
+    <div class="d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 220px);">
+        <div class="card pf-card border-0 shadow-sm" style="max-width:560px;width:100%;">
+            <div class="card-body p-4 p-md-5 text-center">
+                <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;border-radius:16px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.3);color:#fde68a;font-size:1.4rem;">
+                    <i class="fas fa-lock" aria-hidden="true"></i>
+                </div>
+                <h2 class="h5 text-white font-weight-bold mb-2">Giriş Yapmanız Gerekmektedir</h2>
+                <p class="text-finalys-muted small mb-4" style="line-height:1.6;">
+                    Profil bilgilerinizi görüntülemek için oturum açın.
+                </p>
+                <a class="btn btn-success px-4" style="border-radius:12px;font-weight:650;" asp-area="Identity" asp-page="/Account/Login">
+                    <i class="fas fa-right-to-bracket mr-2" aria-hidden="true"></i>Giriş Yap
+                </a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    var roleText = Model.Role ?? "Personel";
+    var isAdmin = string.Equals(roleText, "Yönetici", StringComparison.OrdinalIgnoreCase)
+                  || string.Equals(roleText, "Admin", StringComparison.OrdinalIgnoreCase);
+    var roleBadge = isAdmin ? "Yönetici" : "Personel";
+    var displayName = string.IsNullOrWhiteSpace(Model.FullName) ? "Ad Soyad belirtilmedi" : Model.FullName;
+
+    <div class="pf-page w-100">
+        <div class="row">
+            <div class="col-12 col-lg-4 mb-4 mb-lg-0 d-flex">
+                <div class="card pf-card pf-profile border-0 shadow-sm w-100">
+                    <div class="card-body p-4 text-center">
+                        <div class="pf-avatar" aria-hidden="true">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="pf-name">@displayName</div>
+                        <div class="pf-email">@((Model.Email ?? "—"))</div>
+                        <span class="pf-role @(isAdmin ? "pf-role--admin" : "pf-role--staff")">
+                            <i class="fas @(isAdmin ? "fa-shield-halved" : "fa-id-badge")" aria-hidden="true"></i>
+                            @roleBadge
+                        </span>
+                        <div class="pf-reg">
+                            Kayıt tarihi
+                            <strong>@((Model.RegisteredAtLabel ?? "—"))</strong>
+                        </div>
+                        <div class="pf-reg text-left">
+                            <div class="text-uppercase font-weight-bold mb-2" style="font-size:.7rem;letter-spacing:.06em;">Finans Özetim</div>
+                            <div class="d-flex justify-content-between py-1"><span>Kayıtlı gider</span><strong class="m-0 text-white">@(ViewData["ExpenseCount"] ?? 0)</strong></div>
+                            <div class="d-flex justify-content-between py-1"><span>Kayıtlı gelir</span><strong class="m-0 text-white">@(ViewData["IncomeCount"] ?? 0)</strong></div>
+                            <div class="d-flex justify-content-between py-1"><span>Aktif bütçe hedefi</span><strong class="m-0 text-white">@(ViewData["ActiveBudgetCount"] ?? 0)</strong></div>
+                            <div class="d-flex justify-content-between py-1"><span>Toplam bütçe hedefi</span><strong class="m-0 text-white">@(ViewData["BudgetCount"] ?? 0)</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-8">
+                <div class="card pf-card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start justify-content-between flex-wrap mb-3">
+                            <div>
+                                <h2 class="h5 text-white font-weight-bold mb-1">Hesap Özeti</h2>
+                                <p class="text-finalys-muted small mb-0">Kimlik ve iletişim bilgileriniz</p>
+                            </div>
+                            <span class="badge badge-success mt-1" style="background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.35);">Aktif Oturum</span>
+                        </div>
+
+                        <div class="row">
+                        <div class="col-12 col-xl-7">
+                        <div class="row align-items-end">
+                            <div class="col-12 col-md-6 pf-field">
+                                <label class="pf-label" for="pfFullName">Ad Soyad</label>
+                                <input id="pfFullName" class="form-control pf-input" value="@(string.IsNullOrWhiteSpace(Model.FullName) ? "" : Model.FullName)" readonly placeholder="Henüz girilmedi" />
+                            </div>
+                            <div class="col-12 col-md-6 pf-field">
+                                <label class="pf-label" for="pfEmail">E-posta</label>
+                                <input id="pfEmail" class="form-control pf-input" value="@((Model.Email ?? "—"))" readonly />
+                            </div>
+                            <div class="col-12 col-md-6 pf-field mb-md-0">
+                                <label class="pf-label" for="pfPhone">Telefon</label>
+                                <input id="pfPhone" class="form-control pf-input" value="@((Model.PhoneNumber ?? ""))" readonly placeholder="Henüz girilmedi" />
+                            </div>
+                            <div class="col-12 col-md-6 pf-field mb-md-0 d-flex justify-content-md-end">
+                                <button type="button" class="btn btn-outline-light" data-toggle="modal" data-target="#pfEditProfileModal"
+                                        style="border-radius:12px;font-weight:650;border-color:rgba(148,163,184,.35);color:#f8fafc;">
+                                    <i class="fas fa-pen mr-2" aria-hidden="true"></i>Düzenle
+                                </button>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="col-12 col-xl-5 mt-3 mt-xl-0">
+                            <div class="h-100 p-3" style="background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14);border-radius:12px;">
+                                <div class="text-uppercase font-weight-bold mb-2 text-finalys-muted" style="font-size:.7rem;letter-spacing:.06em;">Hesap &amp; Güvenlik Durumu</div>
+                                <div class="d-flex justify-content-between py-1 small"><span class="text-finalys-muted">Rol</span><strong class="text-white">@roleBadge</strong></div>
+                                <div class="d-flex justify-content-between py-1 small"><span class="text-finalys-muted">Oturum</span><strong style="color:#6ee7b7;">Aktif</strong></div>
+                                <div class="d-flex justify-content-between py-1 small"><span class="text-finalys-muted">Şifre koruması</span><strong style="color:#6ee7b7;">Etkin</strong></div>
+                                <div class="d-flex justify-content-between py-1 small"><span class="text-finalys-muted">Veri erişimi</span><strong class="text-white">Yalnızca kendi kayıtlarınız</strong></div>
+                                <div class="d-flex justify-content-between py-1 small"><span class="text-finalys-muted">Üyelik</span><strong class="text-white">@((Model.RegisteredAtLabel ?? "—"))</strong></div>
+                            </div>
+                        </div>
+                        </div>
+
+                        <hr style="border-color: rgba(148,163,184,.12);" />
+
+                        <div class="d-flex align-items-center justify-content-between flex-wrap">
+                            <div class="text-finalys-muted small" style="line-height:1.5;">
+                                Şifrenizi bu ekrandan güvenle güncelleyin.
+                            </div>
+                            <button type="button" class="btn btn-outline-light" data-toggle="modal" data-target="#pfChangePasswordModal"
+                                    style="border-radius:12px;font-weight:650;border-color:rgba(148,163,184,.35);color:#f8fafc;">
+                                <i class="fas fa-key mr-2" aria-hidden="true"></i>Şifre Değiştir
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm mb-4" style="background:#111827;border-radius:16px;border:1px solid rgba(148,163,184,.12)!important;">
+                    <div class="card-body p-4">
+                        <div class="text-finalys-muted small mb-1">Güvenlik</div>
+                        <div class="text-white font-weight-bold mb-2">Hesap Kontrolleri</div>
+                        <div class="text-finalys-muted small mb-4" style="line-height:1.6;">
+                            Oturumu sonlandırın veya hesabınızı kalıcı olarak silin. Silme işlemi geri alınamaz.
+                        </div>
+                        <div class="d-flex align-items-center flex-wrap mb-3" style="gap:10px;">
+                            <span class="text-finalys-muted small mr-1">Verilerinizi indirin:</span>
+                            <a class="btn btn-sm btn-outline-light" style="border-radius:10px;" asp-controller="Receipt" asp-action="ExportCsv" asp-route-tur="gider"><i class="fas fa-file-csv mr-1" aria-hidden="true"></i>Giderler CSV</a>
+                            <a class="btn btn-sm btn-outline-light" style="border-radius:10px;" asp-controller="Receipt" asp-action="ExportCsv" asp-route-tur="gelir"><i class="fas fa-file-csv mr-1" aria-hidden="true"></i>Gelirler CSV</a>
+                        </div>
+                        <div class="d-flex align-items-center flex-wrap" style="gap:10px;">
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn" style="background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.35);color:#bfdbfe;border-radius:12px;font-weight:650;padding:.45rem 1.1rem;">
+                                    <i class="fas fa-right-from-bracket mr-2" aria-hidden="true"></i>Çıkış Yap
+                                </button>
+                            </form>
+                            <button type="button" class="btn" data-toggle="modal" data-target="#pfDeleteAccountModal"
+                                    style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:#fca5a5;border-radius:12px;font-weight:650;padding:.45rem 1.1rem;">
+                                <i class="fas fa-user-xmark mr-2" aria-hidden="true"></i>Hesabı Sil
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade pf-modal" id="pfEditProfileModal" tabindex="-1" role="dialog" aria-labelledby="pfEditProfileTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <form asp-controller="Account" asp-action="UpdateProfile" method="post" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="pfEditProfileTitle">Bilgileri Güncelle</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Kapat"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        @if (!string.IsNullOrWhiteSpace(profileError))
+                        {
+                            <div class="pf-alert-err mb-3" role="alert">
+                                <i class="fas fa-circle-exclamation mr-2" aria-hidden="true"></i>@profileError
+                            </div>
+                        }
+                        <div class="form-group">
+                            <label class="pf-label" for="editFullName">Ad Soyad</label>
+                            <input id="editFullName" name="FullName" type="text" class="form-control pf-input"
+                                   value="@(Model.FullName ?? "")" required maxlength="160"
+                                   placeholder="örn. Gizem Kılıç" autocomplete="name" />
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="pf-label" for="editPhoneNumber">Telefon</label>
+                            <input id="editPhoneNumber" name="PhoneNumber" type="tel" class="form-control pf-input"
+                                   value="@(Model.PhoneNumber ?? "")" maxlength="40"
+                                   placeholder="örn. +90 5xx xxx xx xx" autocomplete="tel" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal" style="border-radius:8px;">İptal</button>
+                        <button type="submit" class="btn btn-sm btn-success" style="border-radius:8px;font-weight:650;">
+                            <i class="fas fa-floppy-disk mr-1" aria-hidden="true"></i>Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade pf-modal" id="pfChangePasswordModal" tabindex="-1" role="dialog" aria-labelledby="pfChangePasswordTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <form asp-controller="Account" asp-action="ChangePassword" method="post" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="pfChangePasswordTitle">Şifre Değiştir</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Kapat"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        @if (!string.IsNullOrWhiteSpace(passwordError))
+                        {
+                            <div class="pf-alert-err mb-3" role="alert">
+                                <i class="fas fa-circle-exclamation mr-2" aria-hidden="true"></i>@passwordError
+                            </div>
+                        }
+                        <div class="form-group">
+                            <label class="pf-label" for="CurrentPassword">Mevcut Şifre</label>
+                            <input id="CurrentPassword" name="CurrentPassword" type="password" class="form-control pf-input"
+                                   required autocomplete="current-password" />
+                        </div>
+                        <div class="form-group">
+                            <label class="pf-label" for="NewPassword">Yeni Şifre</label>
+                            <input id="NewPassword" name="NewPassword" type="password" class="form-control pf-input"
+                                   required minlength="6" autocomplete="new-password" />
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="pf-label" for="ConfirmPassword">Yeni Şifre (Tekrar)</label>
+                            <input id="ConfirmPassword" name="ConfirmPassword" type="password" class="form-control pf-input"
+                                   required minlength="6" autocomplete="new-password" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal" style="border-radius:8px;">İptal</button>
+                        <button type="submit" class="btn btn-sm btn-success" style="border-radius:8px;font-weight:650;">
+                            <i class="fas fa-key mr-1" aria-hidden="true"></i>Şifreyi Güncelle
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade pf-modal" id="pfDeleteAccountModal" tabindex="-1" role="dialog" aria-labelledby="pfDeleteAccountTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="pfDeleteAccountTitle">Hesabı Sil</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Kapat"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2 font-weight-bold" style="color:#fecaca;">Hesabınızı silmek istediğinize emin misiniz?</p>
+                    <p class="text-finalys-muted small mb-0" style="line-height:1.55;">
+                        Bu işlem geri alınamaz. Hesabınız ve tüm finansal kayıtlarınız kalıcı olarak silinir.
+                    </p>
+                </div>
+                <form asp-controller="Account" asp-action="DeleteAccount" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <div class="px-3 pb-2">
+                        @if (!string.IsNullOrWhiteSpace(deleteError))
+                        {
+                            <div class="alert border-0 small mb-2" style="background:rgba(239,68,68,.12);color:#fecaca;border-radius:10px;">@deleteError</div>
+                        }
+                        <label for="pfDeletePassword" class="small font-weight-bold" style="color:#94a3b8;">Onay için parolanız</label>
+                        <input id="pfDeletePassword" name="password" type="password" class="form-control pf-input" autocomplete="current-password" required />
+                    </div>
+                    <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal" style="border-radius:8px;">Vazgeç</button>
+                        <button type="submit" class="btn btn-sm btn-danger" style="border-radius:8px;font-weight:650;">
+                            <i class="fas fa-user-xmark mr-1" aria-hidden="true"></i>Evet, hesabı sil
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var pwForm = document.querySelector('#pfChangePasswordModal form');
+            if (pwForm) {
+                pwForm.addEventListener('submit', function (e) {
+                    var n = document.getElementById('NewPassword');
+                    var c = document.getElementById('ConfirmPassword');
+                    if (n && c && n.value !== c.value) {
+                        e.preventDefault();
+                        var box = pwForm.querySelector('.pf-alert-err');
+                        if (!box) {
+                            box = document.createElement('div');
+                            box.className = 'pf-alert-err mb-3';
+                            box.setAttribute('role', 'alert');
+                            var body = pwForm.querySelector('.modal-body');
+                            if (body) body.insertBefore(box, body.firstChild);
+                        }
+                        box.innerHTML = '<i class="fas fa-circle-exclamation mr-2" aria-hidden="true"></i>Yeni şifreler eşleşmiyor.';
+                    }
+                });
+            }
+
+            if (window.jQuery) {
+                @if (openProfileModal)
+                {
+                    <text>jQuery('#pfEditProfileModal').modal('show');</text>
+                }
+                @if (openDeleteModal)
+                {
+                    <text>jQuery('#pfDeleteAccountModal').modal('show');</text>
+                }
+                @if (openPasswordModal)
+                {
+                    <text>jQuery('#pfChangePasswordModal').modal('show');</text>
+                }
+            }
+        })();
+    </script>
+}

@@ -1,0 +1,406 @@
+@{
+    var pageTitle = ViewData["Title"] as string;
+    if (string.IsNullOrWhiteSpace(pageTitle))
+    {
+        pageTitle = "FinAlys";
+    }
+    var pageSubheading = ViewData["PageSubheading"] as string;
+    var hideToolbar = ViewData["HideToolbar"] as bool? ?? false;
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var isHome = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase);
+    var isHomeIndex = isHome && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+    var isNakitGelirGider = isHome && string.Equals(currentAction, "NakitGelirGider", StringComparison.OrdinalIgnoreCase);
+    var isButceRisk = isHome && string.Equals(currentAction, "ButceRisk", StringComparison.OrdinalIgnoreCase);
+    var isProfilim = string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase)
+                     && string.Equals(currentAction, "Profilim", StringComparison.OrdinalIgnoreCase);
+    var isVeriGiris = string.Equals(currentController, "Receipt", StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="" />
+    <title>@pageTitle · FinAlys</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="~/css/sb-admin-2.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --finalys-bg: #0f172a;
+            --finalys-bg-elevated: #1e293b;
+            --finalys-border: rgba(148, 163, 184, 0.12);
+            --finalys-text: #e2e8f0;
+            --finalys-muted: #94a3b8;
+            --finalys-primary: #3b82f6;
+            --finalys-radius: 12px;
+            --finalys-topnav-h: 4.9rem;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        html, body {
+            font-family: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+        }
+
+        body.finalys-dark.finalys-has-fixed-nav {
+            background-color: var(--finalys-bg) !important;
+            color: var(--finalys-text) !important;
+            padding-top: var(--finalys-topnav-h);
+        }
+
+        .text-finalys-muted {
+            color: var(--finalys-muted) !important;
+        }
+
+        /* Üst navigasyon — fixed, blur, dark */
+        .finalys-topnav {
+            z-index: 1030;
+            min-height: var(--finalys-topnav-h);
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+            background: rgba(15, 23, 42, 0.78) !important;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--finalys-border) !important;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .finalys-brand-lockup {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            line-height: 1.15;
+            padding: 0.2rem 0;
+            text-decoration: none !important;
+        }
+
+        .finalys-brand-lockup:hover .finalys-brand-name {
+            color: #f8fafc !important;
+        }
+
+        .finalys-brand-row {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        .finly-live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3b82f6;
+            box-shadow: 0 0 6px 2px rgba(59, 130, 246, 0.55), 0 0 14px 4px rgba(59, 130, 246, 0.28);
+            animation: finly-live-pulse 2.2s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+
+        @@keyframes finly-live-pulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 6px 2px rgba(59, 130, 246, 0.55), 0 0 14px 4px rgba(59, 130, 246, 0.28);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.12);
+                box-shadow: 0 0 10px 4px rgba(59, 130, 246, 0.9), 0 0 22px 8px rgba(59, 130, 246, 0.4);
+                opacity: 0.95;
+            }
+        }
+
+        .finalys-brand-name {
+            font-size: 1.9rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            text-shadow: 0 1px 12px rgba(59, 130, 246, 0.35);
+            line-height: 1.1;
+            color: #f8fafc !important;
+        }
+
+        .finalys-brand-tagline {
+            font-size: 0.66rem;
+            font-weight: 400;
+            letter-spacing: 0.04em;
+            color: rgba(248, 250, 252, 0.78) !important;
+            margin-top: 0.2rem;
+        }
+
+        .finalys-topnav .navbar-nav .nav-link {
+            color: #cbd5e1 !important;
+            font-weight: 500;
+            font-size: 0.875rem;
+            padding: 0.5rem 0.75rem !important;
+            border-radius: 6px;
+            border-bottom: 2px solid transparent;
+            transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .finalys-topnav .navbar-nav .nav-link:hover {
+            color: #f8fafc !important;
+            background: rgba(59, 130, 246, 0.12);
+        }
+
+        .finalys-topnav .navbar-nav .nav-link.active {
+            color: #f8fafc !important;
+            font-weight: 600;
+            border-bottom-color: var(--finalys-primary);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .finalys-topnav .navbar-toggler {
+            border-color: rgba(148, 163, 184, 0.35);
+            padding: 0.35rem 0.6rem;
+        }
+
+        .finalys-topnav .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(226, 232, 240, 0.85)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
+        .finalys-content-wrap {
+            width: 100%;
+            max-width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .finalys-page-toolbar {
+            gap: 1rem;
+        }
+
+        .finalys-page-title {
+            color: #f8fafc !important;
+            font-weight: 700;
+            font-size: 1.35rem;
+            letter-spacing: -0.02em;
+            margin: 0;
+            line-height: 1.25;
+        }
+
+        .finalys-page-subtitle {
+            color: rgba(248, 250, 252, 0.88) !important;
+            font-size: 0.875rem;
+            font-weight: 400;
+            margin: 0.4rem 0 0;
+            line-height: 1.45;
+            max-width: 40rem;
+        }
+
+        .finalys-period .btn {
+            border-radius: 999px !important;
+            border: 1px solid rgba(148, 163, 184, 0.35) !important;
+            color: var(--finalys-text) !important;
+            background-color: rgba(15, 23, 42, 0.35) !important;
+            font-weight: 500;
+            padding: 0.35rem 0.85rem;
+        }
+
+        .finalys-period .btn:hover {
+            background-color: rgba(59, 130, 246, 0.15) !important;
+            border-color: rgba(59, 130, 246, 0.45) !important;
+            color: #fff !important;
+        }
+
+        .finalys-period .btn.active,
+        .finalys-period .btn:active {
+            background-color: var(--finalys-primary) !important;
+            border-color: var(--finalys-primary) !important;
+            color: #fff !important;
+        }
+
+        .finalys-btn-refresh.btn-success {
+            background-color: #10b981 !important;
+            border-color: #10b981 !important;
+            border-radius: var(--finalys-radius) !important;
+            font-weight: 600;
+            padding: 0.4rem 0.95rem;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25);
+        }
+
+        .finalys-btn-refresh.btn-success:hover {
+            background-color: #059669 !important;
+            border-color: #059669 !important;
+        }
+
+        .finalys-howto {
+            background: rgba(59, 130, 246, 0.08);
+            border-left: 3px solid #3b82f6;
+            border-radius: 8px;
+            padding: 0.6rem 0.85rem;
+            margin-top: 0.85rem;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: #cbd5e1;
+        }
+        .finalys-howto strong { color: #f8fafc; }
+        .finalys-ai-pending {
+            border: 1px dashed rgba(148, 163, 184, 0.4);
+            border-radius: 12px;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.88rem;
+            line-height: 1.5;
+        }
+        .finalys-ai-pending i { display: block; font-size: 1.5rem; margin-bottom: 0.5rem; color: #64748b; }
+
+        .card {
+            border-radius: var(--finalys-radius) !important;
+            border-color: var(--finalys-border) !important;
+            background-color: var(--finalys-bg-elevated) !important;
+            color: var(--finalys-text) !important;
+        }
+
+        .btn {
+            border-radius: var(--finalys-radius) !important;
+        }
+
+        @@media (max-width: 991.98px) {
+            .finalys-topnav .navbar-collapse {
+                margin-top: 0.75rem;
+                padding: 0.5rem 0;
+                border-top: 1px solid var(--finalys-border);
+            }
+
+            .finalys-topnav .navbar-nav .nav-link {
+                padding: 0.6rem 0.5rem !important;
+            }
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body id="page-top" class="finalys-dark finalys-has-fixed-nav">
+    <nav class="navbar navbar-expand-lg navbar-dark finalys-topnav fixed-top">
+        <div class="container-fluid px-3 px-lg-4">
+            <a class="navbar-brand finalys-brand-lockup" asp-controller="Home" asp-action="Index">
+                <span class="finalys-brand-row">
+                    <span class="finly-live-dot" aria-hidden="true" title="Canlı"></span>
+                    <span class="finalys-brand-name">FinAlys</span>
+                </span>
+                <span class="finalys-brand-tagline">Finansal Analiz Platformu</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#finalysTopNavCollapse" aria-controls="finalysTopNavCollapse" aria-expanded="false" aria-label="Menüyü aç">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-lg-end" id="finalysTopNavCollapse">
+                <ul class="navbar-nav flex-wrap justify-content-lg-end align-items-lg-center">
+                    <li class="nav-item">
+                        <a class="nav-link@(isHomeIndex ? " active" : "")" asp-controller="Home" asp-action="Index">Genel Bakış</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link@(isNakitGelirGider ? " active" : "")" asp-controller="Home" asp-action="NakitGelirGider">Nakit &amp; Gelir-Gider</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link@(isButceRisk ? " active" : "")" asp-controller="Home" asp-action="ButceRisk">Bütçe &amp; Risk</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link@(isVeriGiris ? " active" : "")" asp-controller="Receipt" asp-action="VeriGiris">Fiş &amp; Veri Girişi</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link@(isProfilim ? " active" : "")" asp-controller="Account" asp-action="Profilim">Profilim</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid finalys-content-wrap px-3 px-lg-4 pt-3 pb-5">
+        @if (!hideToolbar)
+        {
+            <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-start justify-content-between finalys-page-toolbar mb-4">
+                <div class="flex-grow-1 pr-md-4 mb-3 mb-md-0">
+                    <h1 class="finalys-page-title">@(ViewData["PageHeading"] ?? pageTitle)</h1>
+                    @if (!string.IsNullOrWhiteSpace(pageSubheading))
+                    {
+                        <p class="finalys-page-subtitle">@pageSubheading</p>
+                    }
+                </div>
+                <div class="d-flex align-items-center flex-wrap justify-content-md-end flex-shrink-0 align-self-md-center finalys-toolbar">
+                    <div class="btn-group finalys-period btn-group-toggle mr-2 mb-2 mb-md-0" role="group" aria-label="Dönem">
+                        <button type="button" id="finalysPeriodMonthly" class="btn btn-sm active" data-period="monthly">Aylık</button>
+                        <button type="button" id="finalysPeriodQuarterly" class="btn btn-sm" data-period="quarterly">Çeyreklik</button>
+                        <button type="button" id="finalysPeriodYearly" class="btn btn-sm" data-period="yearly">Yıllık</button>
+                    </div>
+                    <button type="button" id="finalysBtnRefresh" class="btn btn-success btn-sm finalys-btn-refresh mb-2 mb-md-0">
+                        <span class="d-inline-flex align-items-center" aria-hidden="true"><i class="fas fa-arrows-rotate mr-1" id="finalysRefreshIcon"></i></span><span id="finalysRefreshLabel">Yenile</span>
+                    </button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="mb-3">
+                <h1 class="finalys-page-title">@(ViewData["PageHeading"] ?? pageTitle)</h1>
+                @if (!string.IsNullOrWhiteSpace(pageSubheading))
+                {
+                    <p class="finalys-page-subtitle">@pageSubheading</p>
+                }
+            </div>
+        }
+
+        <main role="main" class="w-100">
+            @RenderBody()
+        </main>
+    </div>
+
+    <a class="scroll-to-top rounded" href="#page-top" aria-label="Yukarı çık">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+
+    <script src="~/vendor/jquery/jquery.min.js"></script>
+    <script src="~/vendor/jquery-easing/jquery.easing.min.js"></script>
+    <script src="~/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/sb-admin-2.min.js"></script>
+    <script>
+        // Kullanıcı kaynaklı metinleri innerHTML'e basmadan önce kaçışlamak için ortak yardımcı (XSS koruması).
+        window.finalysEsc = function (s) {
+            if (s === undefined || s === null) return '';
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        };
+    </script>
+    <script>
+        // Pasta/donut lejantı: her kalemin değerini (yüzde veya tutar) etiketin yanında gösterir.
+        // opts.unit: 'pct' (veri zaten yüzde) | 'money' (veri tutar; yüzde ayrıca hesaplanır)
+        window.finalysPieLegend = function (textColor, opts) {
+            opts = opts || {};
+            var money = opts.unit === 'money';
+            function fmt(n, d) { return Number(n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+            return {
+                position: 'bottom',
+                labels: {
+                    fontColor: textColor,
+                    generateLabels: function (chart) {
+                        var ds = chart.data.datasets[0];
+                        var total = ds.data.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+                        return chart.data.labels.map(function (l, i) {
+                            var v = Number(ds.data[i]) || 0;
+                            var pct = money ? (total > 0 ? v / total * 100 : 0) : v;
+                            var txt = l + ': %' + fmt(pct, 1);
+                            var meta = chart.getDatasetMeta(0).data[i];
+                            return {
+                                text: txt,
+                                fillStyle: Array.isArray(ds.backgroundColor) ? ds.backgroundColor[i] : ds.backgroundColor,
+                                strokeStyle: 'transparent',
+                                lineWidth: 0,
+                                hidden: !!(meta && meta.hidden),
+                                index: i
+                            };
+                        });
+                    }
+                }
+            };
+        };
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

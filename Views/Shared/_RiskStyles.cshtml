@@ -1,0 +1,153 @@
+    <style>
+        .ra-page { width: 100%; max-width: 100%; }
+
+        .ra-page .summary-card {
+            border-radius: 12px;
+            background: linear-gradient(145deg, #1e293b 0%, #172033 100%);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.2s ease;
+        }
+
+        .ra-page .summary-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .ra-page .summary-card.ra-score-card--warn {
+            box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.5), 0 0 26px rgba(234, 179, 8, 0.22);
+            border-color: rgba(234, 179, 8, 0.55) !important;
+        }
+
+        .ra-page .summary-card.ra-score-card--crit {
+            animation: ra-pulse-red 2.2s ease-in-out infinite;
+            border-color: rgba(239, 68, 68, 0.78) !important;
+        }
+
+        @@keyframes ra-pulse-red {
+            0%, 100% {
+                box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.62), 0 0 28px rgba(239, 68, 68, 0.38);
+            }
+            50% {
+                box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.88), 0 0 44px rgba(239, 68, 68, 0.55);
+            }
+        }
+
+        .ra-page .metric {
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #f8fafc;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ra-page .icon-wrap {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .ra-page .panel-card {
+            border-radius: 12px;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .ra-page .panel-card .card-header {
+            background: transparent;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+            font-weight: 650;
+            color: #e2e8f0;
+            padding: 0.85rem 1.15rem;
+        }
+
+        .ra-matrix-shell {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            min-height: 300px;
+            height: 340px;
+            background:
+                linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(30, 41, 59, 0.2) 38%, rgba(234, 179, 8, 0.12) 62%, rgba(239, 68, 68, 0.28) 100%);
+        }
+
+        .ra-matrix-shell::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+            background-size: 10% 10%;
+            pointer-events: none;
+            opacity: 0.85;
+        }
+
+        .ra-matrix-shell .chart-inner {
+            position: relative;
+            z-index: 1;
+            height: 100%;
+            padding: 0.5rem 0.25rem 0.25rem;
+        }
+
+        .ra-page .chart-wrap {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            min-height: 220px;
+            height: 300px;
+        }
+
+        .ra-page .chart-wrap.chart-wrap-sm { height: 280px; min-height: 220px; }
+        .ra-page .chart-wrap > canvas { max-width: 100%; }
+
+        .ra-ai-box {
+            border-radius: 12px;
+            background: linear-gradient(120deg, rgba(239, 68, 68, 0.22) 0%, rgba(127, 29, 29, 0.35) 38%, rgba(15, 23, 42, 0.96) 72%, rgba(239, 68, 68, 0.12) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.42);
+            box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.12), 0 0 28px rgba(239, 68, 68, 0.18);
+            padding: 1.15rem 1.35rem;
+        }
+
+        .ra-ai-box .ai-title {
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            color: #fecaca;
+        }
+
+        .ra-table {
+            color: #e2e8f0;
+            font-size: 0.84rem;
+        }
+
+        .ra-table thead th {
+            background: #172033;
+            color: #94a3b8;
+            font-weight: 650;
+            text-transform: uppercase;
+            font-size: 0.66rem;
+            letter-spacing: 0.06em;
+            border-color: rgba(148, 163, 184, 0.15) !important;
+            white-space: nowrap;
+        }
+
+        .ra-table td, .ra-table th {
+            border-color: rgba(148, 163, 184, 0.10) !important;
+            vertical-align: middle;
+        }
+
+        .ra-table tbody tr:nth-child(odd) { background: rgba(30, 41, 59, 0.45); }
+        .ra-table tbody tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
+        .ra-table tbody tr:hover { background: rgba(239, 68, 68, 0.06) !important; }
+
+        #finalysBtnRefresh:disabled { opacity: 0.75; cursor: wait; }
+
+        @@media (min-width: 1400px) {
+            .ra-matrix-shell { height: 460px; }
+            .ra-page .chart-wrap { height: 320px; }
+        }
+    </style>

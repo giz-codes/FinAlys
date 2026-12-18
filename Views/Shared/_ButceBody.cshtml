@@ -1,0 +1,120 @@
+
+<div class="bv-page pb-4 w-100">
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Hedeflenen Toplam Bütçe</div>
+                        <div class="metric" id="bvMetricPlan">₺0</div>
+                        <div class="small text-finalys-muted mt-2">Plan toplamı</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(59, 130, 246, 0.2); color: #3b82f6;">
+                        <i class="fas fa-bullseye"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Gerçekleşen Harcama</div>
+                        <div class="metric" id="bvMetricActual">₺0</div>
+                        <div class="small text-finalys-muted mt-2">Fiili</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(148, 163, 184, 0.16); color: #cbd5e1;">
+                        <i class="fas fa-file-invoice" aria-hidden="true" title="Gerçekleşen harcamalar"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Toplam Varyans</div>
+                        <div class="metric" id="bvMetricVar">₺0K</div>
+                        <div class="small mt-2" id="bvMetricVarHint">Bütçe altında (tasarruf)</div>
+                    </div>
+                    <div class="icon-wrap" id="bvVarIconWrap" style="background: rgba(16, 185, 129, 0.18); color: #10b981;">
+                        <i class="fas fa-balance-scale" id="bvVarIcon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Bütçe Performans Skoru</div>
+                        <div class="metric" id="bvMetricScore">%0</div>
+                        <div class="small text-finalys-muted mt-2">Hedefe yakınlık</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">
+                        <i class="fas fa-chart-pie"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card panel-card border-0 shadow-sm mb-4 w-100">
+        <div class="card-header">Bütçe vs Gerçekleşen</div>
+        <div class="card-body pt-2">
+            <p class="text-finalys-muted small mb-3" id="bvSubtitleCompare">Aylık planlanan bütçe ve gerçekleşen harcama (grup sütun)</p>
+            <div class="chart-wrap chart-wrap-lg">
+                <canvas id="chartBudgetVsActual"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4 no-gutters mx-0">
+        <div class="col-12 col-lg-6 mb-4 mb-lg-0 pr-lg-3">
+            <div class="card panel-card border-0 shadow-sm h-100">
+                <div class="card-header">Bütçe Hedefi Dağılımı</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-2">Girdiğiniz hedeflerin toplam içindeki payı (tutar ve yüzde)</p>
+                    <div class="chart-wrap chart-wrap-sm" style="min-height:260px;">
+                        <canvas id="chartDeptBudget"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6 pl-lg-0">
+            <div class="card panel-card border-0 shadow-sm h-100">
+                <div class="card-header">Harcama Sapma Oranları</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-3">Gerçekleşen / hedef (%) — %100 = hedef tutarın tamamı</p>
+                    <div id="bvSapmaList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm" style="background:#1e293b;border-radius:12px;border:1px solid rgba(148,163,184,.12)!important;">
+        <div class="card-header border-bottom-0 pb-0 pt-3 px-3" style="background:transparent;">
+            <span class="font-weight-bold text-white">Detaylı Varyans Tablosu</span>
+            <span class="text-finalys-muted small d-block mt-1">Girdiğiniz hedefler: ad, dönem, hedef tutar ve dönem içi gerçekleşen harcama</span>
+        </div>
+        <div class="card-body p-0 pt-2">
+            <div class="table-responsive">
+                <table class="table bv-table table-hover mb-0" id="bvDetailTable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Bütçe Hedefi</th>
+                            <th scope="col">Dönem</th>
+                            <th class="num" scope="col">Hedef Tutar (₺)</th>
+                            <th class="num" scope="col">Gerçekleşen (₺)</th>
+                            <th class="num" scope="col">Varyans (₺)</th>
+                            <th class="num" scope="col">Varyans (%)</th>
+                            <th scope="col">Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bvDetailTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+

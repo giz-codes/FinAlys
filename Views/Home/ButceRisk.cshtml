@@ -1,0 +1,32 @@
+@{
+    ViewData["Title"] = "Bütçe & Risk";
+    ViewData["PageHeading"] = "Bütçe & Risk";
+    ViewData["PageSubheading"] = "Bütçe hedefleri, gerçekleşen harcama, varyans/sapma, bütçe aşım uyarıları ve anormal veya yüksek tutarlı işlemler.";
+    var sekme = (Context.Request.Query["sekme"].ToString() ?? "").ToLowerInvariant();
+    if (sekme != "risk") { sekme = "butce"; }
+}
+
+@section Styles {
+    <partial name="_ButceStyles" />
+    <partial name="_RiskStyles" />
+}
+
+<partial name="_SectionTabsStyles" />
+
+<ul class="nav nav-pills finalys-tabs mb-4" id="brTabs" role="tablist">
+    <li class="nav-item"><a class="nav-link@(sekme == "butce" ? " active" : "")" data-toggle="pill" href="#brPaneButce" role="tab">Bütçe Varyansı</a></li>
+    <li class="nav-item"><a class="nav-link@(sekme == "risk" ? " active" : "")" data-toggle="pill" href="#brPaneRisk" role="tab">Risk &amp; Anomali</a></li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade@(sekme == "butce" ? " show active" : "")" id="brPaneButce" role="tabpanel"><partial name="_ButceBody" /></div>
+    <div class="tab-pane fade@(sekme == "risk" ? " show active" : "")" id="brPaneRisk" role="tabpanel"><partial name="_RiskBody" /></div>
+</div>
+
+@section Scripts {
+    <script src="~/vendor/chart.js/Chart.min.js"></script>
+    <partial name="_ButceScripts" />
+    <partial name="_RiskScripts" />
+    <partial name="_SectionTabsScripts" />
+    <partial name="_EmptyStateScripts" />
+}

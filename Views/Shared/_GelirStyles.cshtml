@@ -1,0 +1,197 @@
+    <style>
+        .gelir-page {
+            width: 100%;
+            max-width: 100%;
+            margin-left: 0;
+            margin-right: 0;
+        }
+
+        @@media (min-width: 992px) {
+            .gelir-page .chart-wrap {
+                height: 320px;
+            }
+
+            .gelir-page .chart-wrap.chart-wrap-lg {
+                height: 380px;
+            }
+
+            .gelir-page .chart-wrap.chart-wrap-doughnut {
+                height: 300px;
+            }
+        }
+
+        @@media (min-width: 1400px) {
+            .gelir-page .chart-wrap {
+                height: 360px;
+            }
+
+            .gelir-page .chart-wrap.chart-wrap-lg {
+                height: 420px;
+            }
+        }
+
+        .gelir-page .border-finalys {
+            border: 1px solid rgba(148, 163, 184, 0.12) !important;
+        }
+
+        .gelir-page .summary-card {
+            border-radius: 12px;
+            background: linear-gradient(145deg, #1e293b 0%, #172033 100%);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .gelir-page .summary-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .gelir-page .summary-card .icon-wrap {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .gelir-page .summary-card .metric {
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #f8fafc;
+        }
+
+        .gelir-page .trend-up {
+            color: #10b981 !important;
+        }
+
+        .gelir-page .trend-down {
+            color: #ef4444 !important;
+        }
+
+        .gelir-ai-box {
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(15, 23, 42, 0.95) 40%, rgba(16, 185, 129, 0.08) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.15), 0 0 32px rgba(59, 130, 246, 0.18);
+            padding: 1.25rem 1.5rem;
+        }
+
+        .gelir-ai-box .ai-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            color: #93c5fd;
+        }
+
+        .gelir-ai-box .progress {
+            height: 0.5rem;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.2);
+        }
+
+        .gelir-ai-box .progress-bar {
+            border-radius: 999px;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+        }
+
+        .gelir-page .chart-card {
+            border-radius: 12px;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .gelir-page .chart-card .card-header {
+            background: transparent;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            font-weight: 600;
+            color: #e2e8f0;
+            padding: 0.85rem 1.15rem;
+        }
+
+        .gelir-page .chart-wrap {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            min-height: 220px;
+            height: 300px;
+        }
+
+        .gelir-page .chart-wrap.chart-wrap-lg {
+            height: 360px;
+            min-height: 260px;
+        }
+
+        .gelir-page .chart-wrap.chart-wrap-doughnut {
+            height: 280px;
+            min-height: 220px;
+        }
+
+        .gelir-page .chart-wrap > canvas {
+            max-width: 100%;
+        }
+
+        #finalysBtnRefresh:disabled {
+            opacity: 0.75;
+            cursor: wait;
+        }
+
+        .gelir-page .mini-stat-card {
+            border-radius: 12px;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .gelir-page .table-gelir {
+            color: #e2e8f0;
+            font-size: 0.82rem;
+        }
+
+        .gelir-page .table-gelir thead th {
+            background: #172033;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.68rem;
+            letter-spacing: 0.06em;
+            border-color: rgba(148, 163, 184, 0.15) !important;
+            white-space: nowrap;
+        }
+
+        .gelir-page .table-gelir td,
+        .gelir-page .table-gelir th {
+            border-color: rgba(148, 163, 184, 0.1) !important;
+            vertical-align: middle;
+        }
+
+        .gelir-page .table-gelir tbody tr:nth-child(odd) {
+            background: rgba(30, 41, 59, 0.45);
+        }
+
+        .gelir-page .table-gelir tbody tr:nth-child(even) {
+            background: rgba(15, 23, 42, 0.35);
+        }
+
+        .gelir-page .table-gelir tbody tr:hover {
+            background: rgba(59, 130, 246, 0.08) !important;
+        }
+
+        .gelir-page .table-gelir .row-net {
+            font-weight: 700;
+            background: rgba(59, 130, 246, 0.12) !important;
+        }
+
+        .gelir-page .table-gelir .num {
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+        }
+
+        .gelir-page .badge-type {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+        }
+    </style>

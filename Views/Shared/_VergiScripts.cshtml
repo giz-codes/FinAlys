@@ -1,0 +1,263 @@
+    <script type="application/json" id="finalys-page-data-vergi">@Html.Raw(ViewBag.PageDataJsonVergi as string ?? "{}")</script>
+    <script>
+        (function () {
+            if (!document.getElementById('chartTaxTimeline')) return;
+
+            var blue = '#3b82f6';
+            var green = '#10b981';
+            var gray = '#64748b';
+            var amber = '#f59e0b';
+            var red = '#ef4444';
+            var grid = 'rgba(148, 163, 184, 0.14)';
+            var text = '#94a3b8';
+
+            Chart.defaults.global.defaultFontFamily = "'Inter', 'Segoe UI', sans-serif";
+            Chart.defaults.global.legend.labels.fontColor = text;
+
+            var charts = {};
+            var currentPeriod = 'monthly';
+
+            function destroyChart(k) {
+                if (charts[k]) { charts[k].destroy(); charts[k] = null; }
+            }
+
+            function destroyAll() { ['timeline', 'mix'].forEach(destroyChart); }
+
+            function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+            var pageDataJsonEl = document.getElementById('finalys-page-data-vergi');
+            var PERIOD_DATA = pageDataJsonEl ? JSON.parse(pageDataJsonEl.textContent) : {};
+
+            function getData(period, jitter) {
+                var d = clone(PERIOD_DATA[period] || PERIOD_DATA.monthly);
+                return d;
+            }
+
+            function fmtTr(n) {
+                return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            }
+
+            function fmtDateTR(iso) {
+                if (!iso) return '—';
+                var p = iso.split('-');
+                return p[2] + '.' + p[1] + '.' + p[0];
+            }
+
+            function badgeClass(st) {
+                if (st === 'Ödendi') return 'badge-success';
+                if (st === 'Gecikmiş') return 'badge-danger';
+                return 'badge-warning text-dark';
+            }
+
+            function updateSummary(s) {
+                document.getElementById('vuMetricLiability').textContent = '₺' + fmtTr(s.liability / 1000) + 'K';
+                document.getElementById('vuMetricPaid').textContent = '₺' + fmtTr(s.paid / 1000) + 'K';
+                document.getElementById('vuMetricNextAmt').textContent = '₺' + fmtTr(s.nextAmt / 1000) + 'K';
+                document.getElementById('vuMetricNextDate').textContent = s.nextLabel;
+                document.getElementById('vuMetricScore').textContent = '%' + s.score;
+            }
+
+            function buildTimeline(d) {
+                destroyChart('timeline');
+                charts.timeline = new Chart(document.getElementById('chartTaxTimeline'), {
+                    type: 'line',
+                    data: {
+                        labels: d.timelineLabels,
+                        datasets: [
+                            {
+                                label: 'KDV',
+                                data: d.kdv,
+                                borderColor: blue,
+                                backgroundColor: 'rgba(59, 130, 246, 0.18)',
+                                fill: true,
+                                lineTension: 0.25,
+                                borderWidth: 2,
+                                pointRadius: 2
+                            },
+                            {
+                                label: 'Muhtasar',
+                                data: d.muhtasar,
+                                borderColor: green,
+                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                fill: true,
+                                lineTension: 0.2,
+                                borderWidth: 2,
+                                pointRadius: 2
+                            },
+                            {
+                                label: 'Geçici Vergi',
+                                data: d.gecici,
+                                borderColor: amber,
+                                backgroundColor: 'rgba(245, 158, 11, 0.10)',
+                                fill: true,
+                                lineTension: 0.2,
+                                borderWidth: 2,
+                                pointRadius: 2
+                            },
+                            {
+                                label: 'Kurumlar Vergisi',
+                                data: d.kurumlar,
+                                borderColor: gray,
+                                backgroundColor: 'rgba(100, 116, 139, 0.12)',
+                                fill: true,
+                                lineTension: 0.2,
+                                borderWidth: 2,
+                                pointRadius: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: { position: 'bottom' },
+                        tooltips: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function (item, data) {
+                                    var ds = data.datasets[item.datasetIndex];
+                                    return ds.label + ': ' + ds.data[item.index] + 'K ₺';
+                                }
+                            }
+                        },
+                        scales: {
+                            xAxes: [{ stacked: true, ticks: { fontColor: text }, gridLines: { color: grid } }],
+                            yAxes: [{
+                                stacked: true,
+                                ticks: { fontColor: text, callback: function (v) { return v + 'K'; } },
+                                gridLines: { color: grid, zeroLineColor: grid }
+                            }]
+                        }
+                    }
+                });
+            }
+
+            function updateTaxCard(d) {
+                var c = d.taxCard; if (!c) return;
+                function set(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+                set('vuTcAccrued', '₺' + fmtTr(c.accrued));
+                set('vuTcPaid', '₺' + fmtTr(c.paid));
+                set('vuTcRemaining', '₺' + fmtTr(c.remaining));
+                set('vuTcOverdue', String(c.overdueCount));
+                set('vuTcUpcoming', String(c.upcomingCount));
+                var e = document.getElementById('vuTcEmpty'); if (e) e.style.display = c.recordCount ? 'none' : 'block';
+            }
+
+            function buildPie(d) {
+                destroyChart('mix');
+                charts.mix = new Chart(document.getElementById('chartTaxMix'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: d.pieLabels || ['KDV', 'Muhtasar', 'Geçici Vergi', 'Kurumlar Vergisi'],
+                        datasets: [{
+                            data: d.pie,
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.88)',
+                                'rgba(100, 116, 139, 0.85)',
+                                'rgba(16, 185, 129, 0.85)',
+                                'rgba(148, 163, 184, 0.75)'
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutoutPercentage: 56,
+                        legend: finalysPieLegend(text),
+                        tooltips: { callbacks: { label: function (it, data) { return data.labels[it.index] + ': %' + data.datasets[0].data[it.index]; } } }
+                    }
+                });
+            }
+
+            function renderTable(rows) {
+                var tb = document.getElementById('vuDetailTbody');
+                if (!tb) return;
+                var html = '';
+                rows.forEach(function (r) {
+                    html += '<tr>';
+                    html += '<td>' + finalysEsc(r.t) + '</td>';
+                    html += '<td>' + finalysEsc(r.d) + '</td>';
+                    html += '<td class="num">' + fmtTr(r.tah) + '</td>';
+                    html += '<td class="num">' + fmtTr(r.ode) + '</td>';
+                    html += '<td class="num">' + fmtTr(r.kal) + '</td>';
+                    html += '<td>' + fmtDateTR(r.son) + '</td>';
+                    html += '<td><span class="badge ' + badgeClass(r.st) + '">' + finalysEsc(r.st) + '</span></td>';
+                    html += '</tr>';
+                });
+                tb.innerHTML = html;
+            }
+
+            function setPeriodButtons(period) {
+                ['finalysPeriodMonthly', 'finalysPeriodQuarterly', 'finalysPeriodYearly'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.classList.remove('active');
+                });
+                var m = { monthly: 'finalysPeriodMonthly', quarterly: 'finalysPeriodQuarterly', yearly: 'finalysPeriodYearly' };
+                var btn = document.getElementById(m[period]);
+                if (btn) btn.classList.add('active');
+            }
+
+            function updateSubtitle(period) {
+                var t = {
+                    monthly: 'Yılın geri kalanı (aylık) — ödeme projeksiyonu (K ₺)',
+                    quarterly: 'Çeyreklik özet projeksiyon',
+                    yearly: 'Yıllık toplam trend'
+                };
+                var el = document.getElementById('vuSubtitleTimeline');
+                if (el) el.textContent = t[period] || t.monthly;
+            }
+
+            function refreshAll(period, jitter) {
+                currentPeriod = period || currentPeriod;
+                var d = getData(currentPeriod, jitter || 0);
+                updateSubtitle(currentPeriod);
+                setPeriodButtons(currentPeriod);
+                updateSummary(d.summary);
+                buildTimeline(d);
+                buildPie(d);
+                updateTaxCard(d);
+                renderTable(d.rows);
+                window.requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
+            }
+
+            function bindPeriod() {
+                var m = document.getElementById('finalysPeriodMonthly');
+                var q = document.getElementById('finalysPeriodQuarterly');
+                var y = document.getElementById('finalysPeriodYearly');
+                if (m) m.addEventListener('click', function () { refreshAll('monthly', 0); });
+                if (q) q.addEventListener('click', function () { refreshAll('quarterly', 0); });
+                if (y) y.addEventListener('click', function () { refreshAll('yearly', 0); });
+            }
+
+            function bindRefresh() {
+                var btn = document.getElementById('finalysBtnRefresh');
+                var icon = document.getElementById('finalysRefreshIcon');
+                var label = document.getElementById('finalysRefreshLabel');
+                if (!btn) return;
+                btn.addEventListener('click', function () {
+                    btn.disabled = true;
+                    if (icon) {
+                        icon.classList.add('fa-spin');
+                        icon.classList.remove('fa-arrows-rotate');
+                        icon.classList.add('fa-spinner');
+                    }
+                    if (label) label.textContent = 'Yükleniyor…';
+                    window.setTimeout(function () {
+                        refreshAll(currentPeriod, 0);
+                        btn.disabled = false;
+                        if (icon) {
+                            icon.classList.remove('fa-spin', 'fa-spinner');
+                            icon.classList.add('fa-arrows-rotate');
+                        }
+                        if (label) label.textContent = 'Yenile';
+                    }, 800);
+                });
+            }
+
+            refreshAll('monthly', 0);
+            bindPeriod();
+            bindRefresh();
+        })();
+    </script>

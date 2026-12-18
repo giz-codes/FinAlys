@@ -1,0 +1,569 @@
+@model FinAlys.Models.Receipts.ManualExpenseCreateViewModel
+@using FinAlys.Models.Receipts
+@using System.Globalization
+@{
+    var activeMode = ViewData["ActiveMode"] as string ?? "gider";
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+    var monthStartIso = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd");
+    var monthEndIso = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd");
+
+    var recent = ViewBag.RecentManual as IReadOnlyList<ManualExpenseRecentItem>
+                 ?? Array.Empty<ManualExpenseRecentItem>();
+    var recentIncomes = ViewBag.RecentIncomes as IReadOnlyList<IncomeRecentItem>
+                        ?? Array.Empty<IncomeRecentItem>();
+    var savedBudgets = ViewBag.SavedBudgets as IReadOnlyList<BudgetGoalListItem>
+                       ?? Array.Empty<BudgetGoalListItem>();
+    var todayTotal = ViewBag.TodayTotal as decimal? ?? 0m;
+    var monthCount = ViewBag.MonthCount as int? ?? 0;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+@section Styles {
+    <partial name="_FisStyles" />
+    <style>
+        .vg-page { width: 100%; max-width: 100%; }
+
+        .vg-card {
+            border-radius: 14px;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .vg-card .card-body { padding: 1.35rem 1.4rem; }
+
+        .vg-form-title {
+            font-size: 1.15rem;
+            font-weight: 750;
+            color: #f8fafc;
+            letter-spacing: -0.02em;
+            margin: 0 0 0.35rem;
+        }
+
+        .vg-form-lead {
+            font-size: 0.84rem;
+            color: #94a3b8;
+            margin: 0 0 1.35rem;
+            line-height: 1.5;
+        }
+
+        .vg-label {
+            display: block;
+            font-size: 0.8125rem;
+            font-weight: 650;
+            letter-spacing: 0.01em;
+            color: #94a3b8;
+            margin-bottom: 0.4rem;
+        }
+
+        .vg-input,
+        .vg-select {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #f8fafc;
+            border-radius: 10px;
+            height: calc(1.5em + 0.85rem + 2px);
+            font-size: 0.9rem;
+        }
+
+        .vg-input:focus,
+        .vg-select:focus {
+            background: rgba(15, 23, 42, 0.8);
+            border-color: rgba(59, 130, 246, 0.55);
+            color: #f8fafc;
+            box-shadow: 0 0 0 0.15rem rgba(59, 130, 246, 0.18);
+        }
+
+        .vg-select option {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
+        .vg-actions {
+            padding-top: 0.85rem;
+            margin-top: 0.35rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .vg-btn-save {
+            border-radius: 10px;
+            font-weight: 650;
+            min-width: 128px;
+        }
+
+        .vg-stat {
+            border-radius: 12px;
+            background: linear-gradient(145deg, #1e293b 0%, #172033 100%);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .vg-stat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .vg-stat-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #94a3b8;
+            margin-bottom: 0.35rem;
+        }
+
+        .vg-stat-value {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #f8fafc;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .vg-icon {
+            width: 2.6rem;
+            height: 2.6rem;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+
+        .vg-table-wrap { overflow-x: auto; }
+
+        .vg-table {
+            color: #e2e8f0;
+            font-size: 0.84rem;
+            margin-bottom: 0;
+        }
+
+        .vg-table thead th {
+            background: #172033;
+            color: #94a3b8;
+            font-weight: 650;
+            text-transform: uppercase;
+            font-size: 0.66rem;
+            letter-spacing: 0.06em;
+            border-color: rgba(148, 163, 184, 0.15) !important;
+            white-space: nowrap;
+            padding: 0.7rem 0.85rem;
+        }
+
+        .vg-table td {
+            border-color: rgba(148, 163, 184, 0.10) !important;
+            vertical-align: middle;
+            padding: 0.72rem 0.85rem;
+        }
+
+        .vg-table tbody tr:nth-child(odd) { background: rgba(30, 41, 59, 0.45); }
+        .vg-table tbody tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
+        .vg-table tbody tr:hover { background: rgba(59, 130, 246, 0.08) !important; }
+
+        .vg-table .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .vg-cat {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            padding: 0.22rem 0.5rem;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.14);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.28);
+            white-space: nowrap;
+        }
+
+        .vg-empty {
+            padding: 2rem 1rem;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.84rem;
+        }
+    </style>
+}
+
+<div class="vg-page pb-4">
+    @if (TempData["OkMessage"] is string ok && !string.IsNullOrWhiteSpace(ok))
+    {
+        <div class="alert border-0 mb-4"
+             style="background:rgba(16,185,129,.12);color:#d1fae5;
+                    border:1px solid rgba(16,185,129,.25)!important;border-radius:12px;">
+            <i class="fas fa-check-circle mr-2" aria-hidden="true"></i>@ok
+        </div>
+    }
+
+    @if (TempData["ErrMessage"] is string err && !string.IsNullOrWhiteSpace(err))
+    {
+        <div class="alert border-0 mb-4 text-danger"
+             style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25)!important;border-radius:12px;">
+            <i class="fas fa-exclamation-circle mr-2" aria-hidden="true"></i>@err
+        </div>
+    }
+
+    <partial name="_SectionTabsStyles" />
+    <ul class="nav nav-pills finalys-tabs mb-4" id="vgTabs" role="tablist">
+        <li class="nav-item"><a class="nav-link@(activeMode == "gider" ? " active" : "")" data-toggle="pill" href="#vgPaneGider" role="tab">Gider Ekle</a></li>
+        <li class="nav-item"><a class="nav-link@(activeMode == "gelir" ? " active" : "")" data-toggle="pill" href="#vgPaneGelir" role="tab">Gelir Ekle</a></li>
+        <li class="nav-item"><a class="nav-link@(activeMode == "fis" ? " active" : "")" data-toggle="pill" href="#vgPaneFis" role="tab">Fiş / Belge Girişi</a></li>
+        <li class="nav-item"><a class="nav-link@(activeMode == "butce" ? " active" : "")" data-toggle="pill" href="#vgPaneButce" role="tab">Bütçe Hedefi Belirle</a></li>
+    </ul>
+
+    <div class="tab-content">
+    <div class="tab-pane fade@(activeMode == "gider" ? " show active" : "")" id="vgPaneGider" role="tabpanel">
+    <div class="row">
+        <div class="col-md-6 col-lg-6 mb-4 mb-md-0">
+            <div class="card vg-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="vg-form-title">Yeni Harcama Kaydı</h2>
+                    <p class="vg-form-lead">İşletme harcamalarınızı manuel olarak sisteme işleyin.</p>
+
+                    <form asp-action="VeriGiris" asp-controller="Receipt" method="post" class="w-100">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="alert border-0 text-danger small mb-3"
+                             style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25)!important;border-radius:10px;"></div>
+
+                        <div class="form-group">
+                            <label class="vg-label" asp-for="VendorName">Harcama Adı</label>
+                            <input asp-for="VendorName" class="form-control vg-input"
+                                   placeholder="örn. Migros, A101, Shell…" autocomplete="off" />
+                            <span asp-validation-for="VendorName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group col-12 col-sm-6">
+                                <label class="vg-label" asp-for="Amount">Tutar (₺)</label>
+                                <input asp-for="Amount" type="number" step="0.01" min="0.01"
+                                       class="form-control vg-input" placeholder="örn. 150.00" />
+                                <span asp-validation-for="Amount" class="text-danger small"></span>
+                            </div>
+                            <div class="form-group col-12 col-sm-6">
+                                <label class="vg-label" asp-for="Date">Tarih</label>
+                                <input asp-for="Date" type="date" class="form-control vg-input" min="2000-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="Date" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group col-12 col-sm-6">
+                                <label class="vg-label" asp-for="Category">Kategori</label>
+                                <select asp-for="Category" class="form-control vg-select">
+                                    @foreach (var cat in ManualExpenseCreateViewModel.CategoryOptions)
+                                    {
+                                        <option value="@cat">@cat</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Category" class="text-danger small"></span>
+                            </div>
+                            <div class="form-group col-12 col-sm-6">
+                                <label class="vg-label" asp-for="PaymentMethod">Ödeme Yöntemi</label>
+                                <select asp-for="PaymentMethod" class="form-control vg-select">
+                                    <option value="Cash">Nakit</option>
+                                    <option value="CreditCard">Kredi Kartı</option>
+                                    <option value="BankTransfer">Havale / EFT</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group col-12 col-sm-6">
+                                <label class="vg-label" asp-for="VatRate">KDV Oranı</label>
+                                <select asp-for="VatRate" class="form-control vg-select">
+                                    @foreach (var rate in ManualExpenseCreateViewModel.VatRateOptions)
+                                    {
+                                        <option value="@rate.ToString(CultureInfo.InvariantCulture)" selected="@(rate == Model.VatRate)">%@rate.ToString("0", CultureInfo.InvariantCulture)</option>
+                                    }
+                                </select>
+                                <small class="text-muted">Tutar KDV dahil kabul edilir; KDV bedeli otomatik hesaplanır.</small>
+                                <span asp-validation-for="VatRate" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="vg-actions d-flex justify-content-end">
+                            <button type="submit" class="btn btn-success vg-btn-save">
+                                <i class="fas fa-save mr-2" aria-hidden="true"></i>Kaydet
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-6">
+            <div class="row mb-3">
+                <div class="col-sm-6 mb-3 mb-sm-0">
+                    <div class="card vg-stat border-0 shadow-sm h-100">
+                        <div class="card-body d-flex align-items-start justify-content-between py-3 px-3">
+                            <div>
+                                <div class="vg-stat-label">Bugün Girilen Tutar</div>
+                                <div class="vg-stat-value">₺@todayTotal.ToString("N2", tr)</div>
+                            </div>
+                            <div class="vg-icon" style="background:rgba(16,185,129,.16);color:#10b981;">
+                                <i class="fas fa-lira-sign" aria-hidden="true"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="card vg-stat border-0 shadow-sm h-100">
+                        <div class="card-body d-flex align-items-start justify-content-between py-3 px-3">
+                            <div>
+                                <div class="vg-stat-label">Bu Ayki Manuel Kayıt Sayısı</div>
+                                <div class="vg-stat-value">@monthCount.ToString("N0", tr)</div>
+                            </div>
+                            <div class="vg-icon" style="background:rgba(59,130,246,.16);color:#3b82f6;">
+                                <i class="fas fa-list-ol" aria-hidden="true"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card vg-card border-0 shadow-sm">
+                <div class="card-body pb-2">
+                    <h3 class="vg-form-title" style="font-size:1rem;">Son Eklenen Manuel Harcamalar</h3>
+                    <p class="vg-form-lead mb-3">En son kaydedilen 5 manuel harcama</p>
+                    <a class="btn btn-sm btn-outline-light mb-2" asp-action="ExportCsv" asp-controller="Receipt" asp-route-tur="gider"><i class="fas fa-file-csv mr-1" aria-hidden="true"></i>Tüm Giderleri CSV İndir</a>
+                    <small class="d-block text-finalys-muted mb-2">Listede yalnızca son 5 manuel kayıt görünür; dosya, hesabınızdaki tüm tarihlerin gider kayıtlarını (fiş kaynaklılar dahil) içerir.</small>
+                </div>
+                <div class="vg-table-wrap">
+                    <table class="table vg-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Tarih</th>
+                                <th scope="col">Harcama Adı</th>
+                                <th scope="col">Kategori</th>
+                                <th class="num" scope="col">Tutar</th>
+                                <th scope="col"><span class="sr-only">İşlem</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (recent.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="5" class="vg-empty">Henüz manuel harcama yok. Soldaki formdan ilk kaydı ekleyin.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var item in recent)
+                                {
+                                    <tr>
+                                        <td style="font-variant-numeric:tabular-nums;white-space:nowrap;">@item.Date.ToString("dd.MM.yyyy")</td>
+                                        <td class="font-weight-bold text-white">@item.VendorName</td>
+                                        <td><span class="vg-cat">@item.Category</span></td>
+                                        <td class="num">₺@item.Amount.ToString("N2", tr)</td>
+                                        <td class="text-right">
+                                            <form asp-action="GiderSil" asp-controller="Receipt" method="post" class="d-inline" onsubmit="return confirm('Bu gider kaydı silinsin mi?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" aria-label="Sil"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <div class="tab-pane fade@(activeMode == "gelir" ? " show active" : "")" id="vgPaneGelir" role="tabpanel">
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="card vg-card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h2 class="vg-form-title">Yeni Gelir Kaydı</h2>
+                        <p class="vg-form-lead">Satış, hizmet ve diğer gelirlerinizi sisteme işleyin; Genel Bakış ve Nakit &amp; Gelir-Gider ekranları buradan beslenir.</p>
+                        <form asp-action="GelirEkle" asp-controller="Receipt" method="post" class="w-100">
+                            @Html.AntiForgeryToken()
+                            <div class="form-group">
+                                <label class="vg-label" for="gelirSource">Gelir Kaynağı</label>
+                                <input id="gelirSource" name="SourceName" maxlength="200" required class="form-control vg-input" placeholder="örn. Müşteri adı, proje, abonelik…" autocomplete="off" />
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group col-12 col-sm-6">
+                                    <label class="vg-label" for="gelirAmount">Tutar (₺)</label>
+                                    <input id="gelirAmount" name="Amount" type="number" step="0.01" min="0.01" required class="form-control vg-input" placeholder="örn. 2500.00" />
+                                </div>
+                                <div class="form-group col-12 col-sm-6">
+                                    <label class="vg-label" for="gelirDate">Tarih</label>
+                                    <input id="gelirDate" name="Date" type="date" required value="@today" min="2000-01-01" max="@today" class="form-control vg-input" />
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group col-12 col-sm-6">
+                                    <label class="vg-label" for="gelirCat">Kategori</label>
+                                    <select id="gelirCat" name="Category" class="form-control vg-select">
+                                        @foreach (var cat in IncomeCreateViewModel.CategoryOptions)
+                                        {
+                                            <option value="@cat">@cat</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group col-12 col-sm-6">
+                                    <label class="vg-label" for="gelirVat">KDV Oranı</label>
+                                    <select id="gelirVat" name="VatRate" class="form-control vg-select">
+                                        @foreach (var rate in ManualExpenseCreateViewModel.VatRateOptions)
+                                        {
+                                            <option value="@rate.ToString(CultureInfo.InvariantCulture)" selected="@(rate == 20m)">%@rate.ToString("0", CultureInfo.InvariantCulture)</option>
+                                        }
+                                    </select>
+                                    <small class="text-muted">Tutar KDV dahil kabul edilir.</small>
+                                </div>
+                            </div>
+                            <div class="vg-actions d-flex justify-content-end">
+                                <button type="submit" class="btn btn-success vg-btn-save"><i class="fas fa-save mr-2" aria-hidden="true"></i>Kaydet</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 mt-4 mt-lg-0">
+                <div class="card vg-card border-0 shadow-sm">
+                    <div class="card-body pb-2">
+                        <h3 class="vg-form-title" style="font-size:1rem;">Son Gelir Kayıtları</h3>
+                        <p class="vg-form-lead mb-2">En son kaydedilen 10 gelir</p>
+                        <a class="btn btn-sm btn-outline-light mb-2" asp-action="ExportCsv" asp-controller="Receipt" asp-route-tur="gelir"><i class="fas fa-file-csv mr-1" aria-hidden="true"></i>Tüm Gelirleri CSV İndir</a>
+                        <small class="d-block text-finalys-muted mb-2">Listede son 10 kayıt görünür; dosya, hesabınızdaki tüm tarihlerin gelir kayıtlarını içerir.</small>
+                    </div>
+                    <div class="vg-table-wrap">
+                        <table class="table vg-table">
+                            <thead><tr><th scope="col">Tarih</th><th scope="col">Kaynak</th><th scope="col">Kategori</th><th class="num" scope="col">Tutar</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
+                            <tbody>
+                                @if (recentIncomes.Count == 0)
+                                {
+                                    <tr><td colspan="5" class="vg-empty">Henüz gelir kaydı yok. Soldaki formdan ilk kaydı ekleyin.</td></tr>
+                                }
+                                else
+                                {
+                                    foreach (var inc in recentIncomes)
+                                    {
+                                        <tr>
+                                            <td style="font-variant-numeric:tabular-nums;white-space:nowrap;">@inc.Date.ToString("dd.MM.yyyy")</td>
+                                            <td class="font-weight-bold text-white">@inc.SourceName</td>
+                                            <td><span class="vg-cat">@inc.Category</span></td>
+                                            <td class="num">₺@inc.Amount.ToString("N2", tr)</td>
+                                            <td class="text-right">
+                                                <form asp-action="GelirSil" asp-controller="Receipt" method="post" class="d-inline" onsubmit="return confirm('Bu gelir kaydı silinsin mi?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@inc.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" aria-label="Sil"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade@(activeMode == "fis" ? " show active" : "")" id="vgPaneFis" role="tabpanel">
+        <partial name="_FisBody" />
+    </div>
+
+    <div class="tab-pane fade@(activeMode == "butce" ? " show active" : "")" id="vgPaneButce" role="tabpanel">
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="card vg-card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h2 class="vg-form-title">Bütçe Hedefi Belirle</h2>
+                        <p class="vg-form-lead">Dönem ve tutar belirleyin; gerçekleşen tutar, dönemdeki giderlerinizden hesaplanır ve Bütçe &amp; Risk ekranında izlenir.</p>
+                        <form asp-action="ButceHedefiEkle" asp-controller="Receipt" method="post" class="w-100">
+                            @Html.AntiForgeryToken()
+                            <div class="form-group">
+                                <label class="vg-label" for="butceName">Hedef Adı</label>
+                                <input id="butceName" name="Name" maxlength="120" required class="form-control vg-input" placeholder="örn. Pazarlama, Operasyon, Genel Bütçe…" autocomplete="off" />
+                            </div>
+                            <div class="form-group">
+                                <label class="vg-label" for="butceTarget">Hedef Tutar (₺)</label>
+                                <input id="butceTarget" name="TargetAmount" type="number" step="0.01" min="0.01" required class="form-control vg-input" placeholder="örn. 50000.00" />
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group col-12 col-sm-6">
+                                    <label class="vg-label" for="butceStart">Dönem Başlangıcı</label>
+                                    <input id="butceStart" name="PeriodStart" type="date" required value="@monthStartIso" class="form-control vg-input" />
+                                </div>
+                                <div class="form-group col-12 col-sm-6">
+                                    <label class="vg-label" for="butceEnd">Dönem Bitişi</label>
+                                    <input id="butceEnd" name="PeriodEnd" type="date" required value="@monthEndIso" class="form-control vg-input" />
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="vg-label" for="butceNotes">Not (isteğe bağlı)</label>
+                                <input id="butceNotes" name="Notes" maxlength="300" class="form-control vg-input" />
+                            </div>
+                            <div class="vg-actions d-flex justify-content-end">
+                                <button type="submit" class="btn btn-success vg-btn-save"><i class="fas fa-save mr-2" aria-hidden="true"></i>Hedefi Kaydet</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 mt-4 mt-lg-0">
+                <div class="card vg-card border-0 shadow-sm">
+                    <div class="card-body pb-2">
+                        <h3 class="vg-form-title" style="font-size:1rem;">Kayıtlı Bütçe Hedefleri</h3>
+                        <p class="vg-form-lead mb-2">Hedef, dönemdeki gerçekleşen gider ve kalan tutar. Kalan negatifse hedef aşılmıştır.</p>
+                    </div>
+                    <div class="vg-table-wrap">
+                        <table class="table vg-table">
+                            <thead><tr><th scope="col">Hedef / Dönem</th><th class="num" scope="col">Hedef</th><th class="num" scope="col">Gerçekleşen</th><th class="num" scope="col">Kalan</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
+                            <tbody>
+                                @if (savedBudgets.Count == 0)
+                                {
+                                    <tr><td colspan="5" class="vg-empty">Henüz bütçe hedefi yok. Soldaki formdan ilk hedefi ekleyin.</td></tr>
+                                }
+                                else
+                                {
+                                    foreach (var b in savedBudgets)
+                                    {
+                                        var remaining = b.TargetAmount - b.ActualAmount;
+                                        var pct = b.TargetAmount > 0 ? b.ActualAmount / b.TargetAmount * 100m : 0m;
+                                        <tr>
+                                            <td>
+                                                <span class="font-weight-bold text-white">@b.Name</span><br />
+                                                <small class="text-finalys-muted">@b.PeriodStart.ToString("dd.MM.yyyy") – @b.PeriodEnd.ToString("dd.MM.yyyy")</small>
+                                            </td>
+                                            <td class="num">₺@b.TargetAmount.ToString("N2", tr)</td>
+                                            <td class="num">₺@b.ActualAmount.ToString("N2", tr)<br /><small class="text-finalys-muted">%@pct.ToString("N0", tr)</small></td>
+                                            <td class="num @(remaining < 0 ? "text-danger" : "text-success")">@(remaining < 0 ? "−" : "")₺@Math.Abs(remaining).ToString("N2", tr)<br /><small>@(remaining < 0 ? "Aşıldı" : "Hedef içinde")</small></td>
+                                            <td class="text-right">
+                                                <form asp-action="ButceHedefiSil" asp-controller="Receipt" method="post" class="d-inline" onsubmit="return confirm('Bu bütçe hedefi silinsin mi?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@b.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" aria-label="Sil"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/vendor/chart.js/Chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <partial name="_FisScripts" />
+    <partial name="_SectionTabsScripts" />
+    <partial name="_EmptyStateScripts" />
+}

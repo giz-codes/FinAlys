@@ -1,0 +1,24 @@
+<script>
+    // Gizli sekmede oluşturulan grafikler 0 boyutla başlar; sekme görünür olunca ilgili grafikleri yeniden boyutlandır.
+    (function () {
+        if (!window.jQuery) return;
+        function resizeChartsIn(pane) {
+            if (!window.Chart || !Chart.instances) return;
+            Object.keys(Chart.instances).forEach(function (k) {
+                var c = Chart.instances[k];
+                if (c && c.canvas && (!pane || pane.contains(c.canvas)) && typeof c.resize === 'function') {
+                    c.resize();
+                    c.update();
+                }
+            });
+        }
+        window.jQuery('a[data-toggle="pill"]').on('shown.bs.tab', function (e) {
+            var target = document.querySelector(e.target.getAttribute('href'));
+            // Geçiş animasyonu bitince boyutlandır
+            window.requestAnimationFrame(function () {
+                resizeChartsIn(target);
+                window.dispatchEvent(new Event('resize'));
+            });
+        });
+    })();
+</script>

@@ -1,0 +1,127 @@
+    <style>
+        .bv-page { width: 100%; max-width: 100%; }
+
+        .bv-page .summary-card {
+            border-radius: 12px;
+            background: linear-gradient(145deg, #1e293b 0%, #172033 100%);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .bv-page .summary-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .bv-page .metric {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #f8fafc;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .bv-page .icon-wrap {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .bv-page .panel-card {
+            border-radius: 12px;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .bv-page .panel-card .card-header {
+            background: transparent;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+            font-weight: 650;
+            color: #e2e8f0;
+            padding: 0.85rem 1.15rem;
+        }
+
+        .bv-page .chart-wrap {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            min-height: 220px;
+            height: 340px;
+        }
+
+        .bv-page .chart-wrap.chart-wrap-lg { height: 400px; min-height: 260px; }
+        .bv-page .chart-wrap.chart-wrap-sm { height: 280px; min-height: 220px; }
+        .bv-page .chart-wrap > canvas { max-width: 100%; }
+
+        .bv-ai-box {
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(15, 23, 42, 0.95) 40%, rgba(245, 158, 11, 0.08) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.15), 0 0 32px rgba(59, 130, 246, 0.16);
+            padding: 1.15rem 1.35rem;
+        }
+
+        .bv-ai-box .ai-title {
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: #f8fafc;
+        }
+
+        .bv-sapma-item + .bv-sapma-item { margin-top: 1rem; }
+
+        .bv-sapma-item .sapma-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 0.35rem;
+        }
+
+        .bv-sapma-item .progress {
+            height: 0.65rem;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.15);
+        }
+
+        .bv-sapma-item .progress-bar {
+            border-radius: 999px;
+        }
+
+        .bv-table {
+            color: #e2e8f0;
+            font-size: 0.84rem;
+        }
+
+        .bv-table thead th {
+            background: #172033;
+            color: #94a3b8;
+            font-weight: 650;
+            text-transform: uppercase;
+            font-size: 0.66rem;
+            letter-spacing: 0.06em;
+            border-color: rgba(148, 163, 184, 0.15) !important;
+            white-space: nowrap;
+        }
+
+        .bv-table td, .bv-table th {
+            border-color: rgba(148, 163, 184, 0.10) !important;
+            vertical-align: middle;
+        }
+
+        .bv-table tbody tr:nth-child(odd) { background: rgba(30, 41, 59, 0.45); }
+        .bv-table tbody tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
+        .bv-table tbody tr:hover { background: rgba(59, 130, 246, 0.08) !important; }
+
+        .bv-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+        #finalysBtnRefresh:disabled { opacity: 0.75; cursor: wait; }
+
+        @@media (min-width: 1400px) {
+            .bv-page .chart-wrap { height: 380px; }
+            .bv-page .chart-wrap.chart-wrap-lg { height: 440px; }
+        }
+    </style>

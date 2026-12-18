@@ -1,0 +1,437 @@
+    <script type="application/json" id="finalys-page-data-nakit">@Html.Raw(ViewBag.PageDataJsonNakit as string ?? "{}")</script>
+    <script>
+        var FINALYS_NEW_EXPENSE_ID = @Html.Raw(TempData["NewExpenseId"] is int nid ? nid.ToString() : "null");
+    </script>
+    <script>
+        (function () {
+            var trendEl = document.getElementById('chartCashflowTrend');
+            if (!trendEl) return;
+
+            var green = '#10b981';
+            var red = '#ef4444';
+            var blue = '#3b82f6';
+            var amber = '#f59e0b';
+            var grid = 'rgba(148, 163, 184, 0.15)';
+            var text = '#94a3b8';
+
+            Chart.defaults.global.defaultFontFamily = "'Inter', 'Segoe UI', sans-serif";
+            Chart.defaults.global.legend.labels.fontColor = text;
+
+            var charts = {};
+            var currentPeriod = 'monthly';
+
+            function destroyChart(key) {
+                if (charts[key]) {
+                    charts[key].destroy();
+                    charts[key] = null;
+                }
+            }
+
+            function destroyAll() {
+                ['gauge', 'trend', 'outPie', 'inPie'].forEach(destroyChart);
+            }
+
+            function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+            var pageDataJsonEl = document.getElementById('finalys-page-data-nakit');
+            var PERIOD_DATA = pageDataJsonEl ? JSON.parse(pageDataJsonEl.textContent) : {};
+
+            function cumulative(arr) {
+                var s = 0;
+                return arr.map(function (v) { s += v; return Math.round(s * 10) / 10; });
+            }
+
+            function buildSummaryFromSeries(d) {
+                var inSum = d.inflow.reduce(function (a, b) { return a + b; }, 0);
+                var outSum = d.outflow.reduce(function (a, b) { return a + b; }, 0);
+                var netK = Math.round(inSum - outSum);
+                d.summary = {
+                    inM: (inSum / 1000).toFixed(2).replace('.', ','),
+                    outM: (outSum / 1000).toFixed(2).replace('.', ','),
+                    netK: String(Math.abs(netK)),
+                    cashK: String(Math.max(120, Math.round(520 + netK * 0.35)))
+                };
+                d._netSigned = netK;
+            }
+
+            function getData(period, jitter) {
+                var d = clone(PERIOD_DATA[period] || PERIOD_DATA.monthly);
+                buildSummaryFromSeries(d);
+                return d;
+            }
+
+            function zoneForRatio(r) {
+                if (r < 1) return { key: 'risk', label: 'Riskli', cls: 'badge-danger', needle: red };
+                if (r < 2) return { key: 'normal', label: 'Normal', cls: 'badge-warning text-dark', needle: amber };
+                return { key: 'safe', label: 'Güvenli', cls: 'badge-success', needle: green };
+            }
+
+            function buildGauge(ratio) {
+                destroyChart('gauge');
+                var maxScale = 3;
+                var r = Math.min(Math.max(ratio, 0), maxScale);
+                var rest = maxScale - r;
+                var z = zoneForRatio(ratio);
+
+                var ctx = document.getElementById('chartLiquidityGauge').getContext('2d');
+                charts.gauge = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Cari oran', ''],
+                        datasets: [{
+                            data: [r, rest],
+                            backgroundColor: [z.needle, 'rgba(51, 65, 85, 0.55)'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        rotation: -1 * Math.PI,
+                        circumference: Math.PI,
+                        cutoutPercentage: 72,
+                        legend: { display: false },
+                        tooltips: {
+                            callbacks: {
+                                label: function (item, data) {
+                                    if (item.index === 0) return 'Cari oran: ' + ratio.toFixed(2).replace('.', ',');
+                                    return '';
+                                }
+                            }
+                        }
+                    }
+                });
+
+                var badge = document.getElementById('liqZoneBadge');
+                var disp = document.getElementById('liqRatioDisplay');
+                if (disp) disp.textContent = ratio.toFixed(1).replace('.', ',');
+                if (badge) {
+                    badge.className = 'badge badge-pill px-3 py-2 ' + z.cls;
+                    badge.style.fontSize = '0.8rem';
+                    badge.style.borderRadius = '999px';
+                    badge.textContent = z.label + ' (' + ratio.toFixed(1).replace('.', ',') + ')';
+                }
+            }
+
+            function buildTrend(d) {
+                destroyChart('trend');
+                var net = d.inflow.map(function (v, i) { return Math.round((v - d.outflow[i]) * 10) / 10; });
+                var cum = cumulative(net);
+
+                charts.trend = new Chart(document.getElementById('chartCashflowTrend'), {
+                    type: 'bar',
+                    data: {
+                        labels: d.labels,
+                        datasets: [
+                            {
+                                type: 'bar',
+                                label: 'Giriş (K ₺)',
+                                backgroundColor: 'rgba(16, 185, 129, 0.78)',
+                                borderColor: green,
+                                borderWidth: 1,
+                                data: d.inflow,
+                                yAxisID: 'y-axis-1'
+                            },
+                            {
+                                type: 'bar',
+                                label: 'Çıkış (K ₺)',
+                                backgroundColor: 'rgba(239, 68, 68, 0.72)',
+                                borderColor: red,
+                                borderWidth: 1,
+                                data: d.outflow,
+                                yAxisID: 'y-axis-1'
+                            },
+                            {
+                                type: 'line',
+                                label: 'Kümülatif bakiye (K ₺)',
+                                data: cum,
+                                borderColor: blue,
+                                backgroundColor: 'rgba(59, 130, 246, 0.08)',
+                                pointBackgroundColor: blue,
+                                borderWidth: 2,
+                                fill: false,
+                                yAxisID: 'y-axis-2',
+                                lineTension: 0.25
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            xAxes: [{
+                                ticks: { fontColor: text },
+                                gridLines: { color: grid }
+                            }],
+                            yAxes: [
+                                {
+                                    id: 'y-axis-1',
+                                    ticks: { fontColor: text, callback: function (v) { return v + 'K'; } },
+                                    gridLines: { color: grid, zeroLineColor: grid }
+                                },
+                                {
+                                    id: 'y-axis-2',
+                                    position: 'right',
+                                    ticks: { fontColor: text, callback: function (v) { return v + 'K'; } },
+                                    gridLines: { drawOnChartArea: false }
+                                }
+                            ]
+                        },
+                        legend: { position: 'bottom' },
+                        tooltips: { mode: 'index', intersect: false }
+                    }
+                });
+            }
+
+            function buildPies(d) {
+                destroyChart('outPie');
+                destroyChart('inPie');
+
+                charts.outPie = new Chart(document.getElementById('chartOutPie'), {
+                    type: 'pie',
+                    data: {
+                        labels: d.outPieLabels || [],
+                        datasets: [{
+                            data: d.outPie,
+                            backgroundColor: ['rgba(239, 68, 68, 0.85)', 'rgba(245, 158, 11, 0.85)', 'rgba(59, 130, 246, 0.85)', 'rgba(99, 102, 241, 0.85)', 'rgba(20, 184, 166, 0.85)', 'rgba(148, 163, 184, 0.85)'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: finalysPieLegend(text),
+                        tooltips: { callbacks: { label: function (it, data) { return data.labels[it.index] + ': %' + data.datasets[0].data[it.index]; } } }
+                    }
+                });
+
+                charts.inPie = new Chart(document.getElementById('chartInPie'), {
+                    type: 'pie',
+                    data: {
+                        labels: d.inPieLabels || [],
+                        datasets: [{
+                            data: d.inPie,
+                            backgroundColor: ['rgba(16, 185, 129, 0.88)', 'rgba(59, 130, 246, 0.88)', 'rgba(245, 158, 11, 0.85)', 'rgba(100, 116, 139, 0.88)', 'rgba(99, 102, 241, 0.85)'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: finalysPieLegend(text),
+                        tooltips: { callbacks: { label: function (it, data) { return data.labels[it.index] + ': %' + data.datasets[0].data[it.index]; } } }
+                    }
+                });
+            }
+
+            function fmtMoney(n) {
+                var neg = n < 0;
+                var s = Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                return (neg ? '−' : '') + s;
+            }
+
+            function renderTable(period) {
+                var tbody = document.getElementById('nakitMovementTbody');
+                if (!tbody) return;
+                var baseData = getData(period, 0);
+                var rows = (baseData && baseData.movements) ? baseData.movements.slice(0) : [];
+
+                function parseDateInput(id) {
+                    var el = document.getElementById(id);
+                    if (!el || !el.value) return null;
+                    var p = el.value.split('-');
+                    if (p.length !== 3) return null;
+                    return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+                }
+
+                var fromD = parseDateInput('nakitFilterFrom');
+                var toD = parseDateInput('nakitFilterTo');
+                var minEl = document.getElementById('nakitFilterMin');
+                var minAmt = minEl && minEl.value ? parseFloat(minEl.value) : null;
+                var qEl = document.getElementById('nakitFilterText');
+                var q = (qEl && qEl.value ? qEl.value : '').toLowerCase();
+
+                rows = rows.filter(function (r) {
+                    var d = r.date ? new Date(r.date) : null;
+                    if (fromD && d && d < fromD) return false;
+                    if (toD) {
+                        var end = new Date(toD.getFullYear(), toD.getMonth(), toD.getDate(), 23, 59, 59, 999);
+                        if (d && d > end) return false;
+                    }
+                    if (minAmt !== null && Math.abs(r.amount || 0) < minAmt) return false;
+                    if (q) {
+                        var hay = ((r.category || '') + ' ' + (r.description || '')).toLowerCase();
+                        if (hay.indexOf(q) === -1) return false;
+                    }
+                    return true;
+                });
+                var html = '';
+                rows.forEach(function (r) {
+                    var dt = r.date ? new Date(r.date) : null;
+                    var ds = dt ? (dt.getDate().toString().padStart(2, '0') + '.' + (dt.getMonth() + 1).toString().padStart(2, '0') + '.' + dt.getFullYear()) : '—';
+                    var amt = typeof r.amount === 'number' ? r.amount : 0;
+                    var cls = amt >= 0 ? 'amt-pos' : 'amt-neg';
+                    var deleteBtn = '';
+                    if (r.type === 'expense' && r.id) {
+                        deleteBtn = '<button class="btn btn-sm nakit-del-btn" data-id="' + r.id + '" title="Sil" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:#fca5a5;border-radius:8px;padding:3px 8px;font-size:.75rem;line-height:1.2;">'
+                            + '<i class="fas fa-trash-alt"></i></button>';
+                    }
+                    html += '<tr data-expense-id="' + (r.id || '') + '">'
+                        + '<td>' + ds + '</td>'
+                        + '<td>' + (finalysEsc(r.category) || '—') + '</td>'
+                        + '<td class="text-finalys-muted small">' + (finalysEsc(r.description) || '—') + '</td>'
+                        + '<td class="num ' + cls + '">' + fmtMoney(amt) + ' ₺</td>'
+                        + '<td>' + deleteBtn + '</td>'
+                        + '</tr>';
+                });
+                tbody.innerHTML = html;
+                bindDeleteButtons();
+
+                // Yeni kaydedilen satırı yeşil ile vurgula ve otomatik kaydır
+                if (FINALYS_NEW_EXPENSE_ID) {
+                    var newRow = tbody.querySelector('tr[data-expense-id="' + FINALYS_NEW_EXPENSE_ID + '"]');
+                    if (newRow) {
+                        newRow.style.transition = 'background 1s ease';
+                        newRow.style.background = 'rgba(16,185,129,.22)';
+                        newRow.style.outline = '1px solid rgba(16,185,129,.45)';
+                        setTimeout(function () {
+                            newRow.style.background = '';
+                            newRow.style.outline    = '';
+                        }, 4000);
+                        newRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            }
+
+            function updateSummary(d) {
+                var s = d.summary;
+                var netSigned = typeof d._netSigned === 'number' ? d._netSigned : 0;
+                var netEl = document.getElementById('nakitMetricNet');
+                var netPositive = netSigned >= 0;
+                if (document.getElementById('nakitMetricIn')) document.getElementById('nakitMetricIn').textContent = '₺' + s.inM + 'M';
+                if (document.getElementById('nakitMetricOut')) document.getElementById('nakitMetricOut').textContent = '₺' + s.outM + 'M';
+                if (netEl) {
+                    netEl.textContent = (netSigned < 0 ? '−' : '') + '₺' + s.netK + 'K';
+                    netEl.style.color = netPositive ? '#10b981' : '#ef4444';
+                }
+                if (document.getElementById('nakitMetricCash')) document.getElementById('nakitMetricCash').textContent = '₺' + s.cashK + 'K';
+            }
+
+            function updateSubtitles(period) {
+                var map = {
+                    monthly: 'Aylık giriş/çıkış ve kümülatif bakiye',
+                    quarterly: 'Çeyreklik özet — giriş/çıkış ve kümülatif bakiye',
+                    yearly: 'Yıllık özet — giriş/çıkış ve kümülatif bakiye'
+                };
+                var el = document.getElementById('nakitSubtitleTrend');
+                if (el) el.textContent = map[period] || map.monthly;
+            }
+
+            function setPeriodButtons(period) {
+                ['finalysPeriodMonthly', 'finalysPeriodQuarterly', 'finalysPeriodYearly'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.classList.remove('active');
+                });
+                var m = { monthly: 'finalysPeriodMonthly', quarterly: 'finalysPeriodQuarterly', yearly: 'finalysPeriodYearly' };
+                var btn = document.getElementById(m[period]);
+                if (btn) btn.classList.add('active');
+            }
+
+            function refreshAll(period, jitter) {
+                currentPeriod = period || currentPeriod;
+                var d = getData(currentPeriod, jitter || 0);
+                updateSubtitles(currentPeriod);
+                setPeriodButtons(currentPeriod);
+                buildGauge(d.currentRatio);
+                buildTrend(d);
+                buildPies(d);
+                updateSummary(d);
+                var ins = document.getElementById('nakitInsightText'); if (ins) ins.textContent = d.insight || '';
+                renderTable(currentPeriod);
+                window.requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
+            }
+
+            function bindPeriod() {
+                function p(x) { refreshAll(x, 0); }
+                var m = document.getElementById('finalysPeriodMonthly');
+                var q = document.getElementById('finalysPeriodQuarterly');
+                var y = document.getElementById('finalysPeriodYearly');
+                if (m) m.addEventListener('click', function () { p('monthly'); });
+                if (q) q.addEventListener('click', function () { p('quarterly'); });
+                if (y) y.addEventListener('click', function () { p('yearly'); });
+            }
+
+            function bindRefresh() {
+                var btn = document.getElementById('finalysBtnRefresh');
+                var icon = document.getElementById('finalysRefreshIcon');
+                var label = document.getElementById('finalysRefreshLabel');
+                if (!btn) return;
+                btn.addEventListener('click', function () {
+                    btn.disabled = true;
+                    if (icon) {
+                        icon.classList.add('fa-spin');
+                        icon.classList.remove('fa-arrows-rotate');
+                        icon.classList.add('fa-spinner');
+                    }
+                    if (label) label.textContent = 'Yükleniyor…';
+                    window.setTimeout(function () {
+                        refreshAll(currentPeriod, 0);
+                        btn.disabled = false;
+                        if (icon) {
+                            icon.classList.remove('fa-spin', 'fa-spinner');
+                            icon.classList.add('fa-arrows-rotate');
+                        }
+                        if (label) label.textContent = 'Yenile';
+                    }, 800);
+                });
+            }
+
+            function bindFilters() {
+                ['nakitFilterFrom', 'nakitFilterTo', 'nakitFilterMin', 'nakitFilterText'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (!el) return;
+                    el.addEventListener('input', function () { renderTable(currentPeriod); });
+                    el.addEventListener('change', function () { renderTable(currentPeriod); });
+                });
+            }
+
+            function bindDeleteButtons() {
+                var tbody = document.getElementById('nakitMovementTbody');
+                if (!tbody) return;
+                tbody.querySelectorAll('.nakit-del-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var expId = btn.getAttribute('data-id');
+                        if (!expId) return;
+                        if (!window.confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
+
+                        btn.disabled = true;
+                        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+                        fetch('/api/receipt/expense/' + expId, {
+                            method: 'DELETE',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        })
+                        .then(function (res) {
+                            if (!res.ok) throw new Error('Silme başarısız.');
+                            var row = btn.closest('tr');
+                            if (row) {
+                                row.style.transition = 'opacity .25s';
+                                row.style.opacity = '0';
+                                setTimeout(function () { row.remove(); }, 260);
+                            }
+                        })
+                        .catch(function () {
+                            btn.disabled = false;
+                            btn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+                            alert('Silme işlemi başarısız oldu. Lütfen tekrar deneyin.');
+                        });
+                    });
+                });
+            }
+
+            refreshAll('monthly', 0);
+            bindPeriod();
+            bindRefresh();
+            bindFilters();
+        })();
+    </script>

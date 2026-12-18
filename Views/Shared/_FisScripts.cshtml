@@ -1,0 +1,612 @@
+    <script type="application/json" id="finalys-page-data-fis">@Html.Raw(ViewBag.PageDataJsonFis as string ?? "{}")</script>
+    <script>
+        (function () {
+            if (!document.getElementById('faReceiptList')) return;
+
+            var blue = '#3b82f6';
+            var green = '#10b981';
+            var red = '#ef4444';
+            var amber = '#f59e0b';
+            var grid = 'rgba(148, 163, 184, 0.14)';
+            var text = '#94a3b8';
+
+            Chart.defaults.global.defaultFontFamily = "'Inter', 'Segoe UI', sans-serif";
+            Chart.defaults.global.legend.labels.fontColor = text;
+
+            var charts = {};
+            var currentPeriod = 'monthly';
+            var ocrBusy = false;
+            var currentRows = [];
+            var selectedRowId = null;
+            var receiptsCache = [];
+
+            function destroyChart(k) {
+                if (charts[k]) { charts[k].destroy(); charts[k] = null; }
+            }
+
+            function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+            var pageDataJsonEl = document.getElementById('finalys-page-data-fis');
+            var DATA = pageDataJsonEl ? JSON.parse(pageDataJsonEl.textContent) : {};
+
+            function setPageData(newData) {
+                DATA = newData || DATA;
+                refreshAll(currentPeriod, 0);
+            }
+
+            function getData(period, jitter) {
+                var d = clone(DATA[period] || DATA.monthly);
+                var j = jitter || 0;
+                return d;
+            }
+
+            function fmtTr(n) {
+                return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            }
+
+            function fmtCount(n) {
+                return fmtTr(n);
+            }
+
+            function fmtAmountShort(n) {
+                if (n >= 1000000) {
+                    var m = n / 1000000;
+                    return '₺' + (Math.round(m * 100) / 100).toString().replace('.', ',') + 'M';
+                }
+                if (n >= 1000) return '₺' + fmtTr(Math.round(n / 1000)) + 'K';
+                return '₺' + fmtTr(n);
+            }
+
+            function updateSummary(s) {
+                document.getElementById('faMetricCount').textContent = fmtCount(s.count);
+                document.getElementById('faMetricAmount').textContent = fmtAmountShort(s.amount);
+                document.getElementById('faMetricAnomaly').textContent = String(s.anomalies);
+                document.getElementById('faMetricScore').textContent = '%' + s.score;
+                var card = document.getElementById('faAnomalyCard');
+                var hint = document.getElementById('faMetricAnomalyHint');
+                if (s.anomalies > 0) {
+                    card.classList.add('fa-anomaly-card--alert');
+                    if (hint) {
+                        hint.textContent = 'İnceleme bekliyor';
+                        hint.style.color = '#fecaca';
+                    }
+                } else {
+                    card.classList.remove('fa-anomaly-card--alert');
+                    if (hint) {
+                        hint.textContent = 'Açık uyarı yok';
+                        hint.style.color = '#6ee7b7';
+                    }
+                }
+                var b = document.getElementById('faAnomalyBadge');
+                if (b) b.textContent = s.anomalies > 0 ? (s.anomalies + ' açık uyarı') : 'Uyarı yok';
+            }
+
+            function renderReceipts(list) {
+                var el = document.getElementById('faReceiptList');
+                if (!el) return;
+                receiptsCache = list || [];
+                var html = '';
+                receiptsCache.forEach(function (r, idx) {
+                    var tutar = r.tutar != null ? r.tutar : 0;
+                    html += '<div class="fa-receipt-row" role="button" tabindex="0" data-receipt-idx="' + idx + '"'
+                        + ' aria-label="Fiş önizleme: ' + escapeHtml(r.isletme) + '">';
+                    html += '<div class="fa-receipt-thumb"><i class="fas ' + (r.icon || 'fa-file-invoice') + '" aria-hidden="true"></i></div>';
+                    html += '<div class="fa-receipt-meta">';
+                    html += '<div class="d-flex align-items-start justify-content-between gap-2">';
+                    html += '<div class="fa-receipt-title" title="' + escapeHtml(r.isletme) + '">' + escapeHtml(r.isletme) + '</div>';
+                    html += '<span class="fa-cat-pill">' + escapeHtml(r.kat) + '</span></div>';
+                    html += '<div class="fa-receipt-sub"><i class="far fa-clock mr-1" aria-hidden="true"></i>'
+                        + escapeHtml(r.tarih) + ' · ₺' + fmtTr(Math.round(tutar)) + '</div>';
+                    html += '</div></div>';
+                });
+                el.innerHTML = html || '<p class="text-finalys-muted small mb-0">Kayıt bulunamadı.</p>';
+            }
+
+            function openQuickPreview(r) {
+                if (!r) return;
+                var tutar = r.tutar != null ? r.tutar : 0;
+                var icon = r.icon || 'fa-file-invoice';
+                document.getElementById('faQpName').textContent = r.isletme || '—';
+                document.getElementById('faQpDate').textContent = r.tarih || '—';
+                document.getElementById('faQpCat').textContent = r.kat || '—';
+                document.getElementById('faQpAmount').textContent = '₺' + fmtTr(Math.round(tutar));
+                document.getElementById('faQpPreviewName').textContent = (r.id ? r.id + ' · ' : '') + (r.isletme || '');
+                var iconEl = document.getElementById('faQpIcon');
+                if (iconEl) iconEl.className = 'fas ' + icon;
+                $('#faQuickPreviewModal').modal('show');
+            }
+
+            function renderAnomalies(items) {
+                var el = document.getElementById('faAnomalyList');
+                if (!el) return;
+                var html = '';
+                items.forEach(function (a, idx) {
+                    var sevClass = a.sev === 'err' ? '' : ' fa-anomaly-item--warn';
+                    var collapseBase = 'faAnom' + a.id.replace(/[^a-z0-9]/gi, '') + idx;
+                    var whyId = collapseBase + 'Why';
+                    var recId = collapseBase + 'Rec';
+                    html += '<div class="fa-anomaly-item' + sevClass + '">';
+                    html += '<div class="fa-anomaly-title">' + a.baslik + '</div>';
+                    html += '<p class="text-finalys-muted small mb-3 mb-md-2" style="line-height:1.55;">' + a.metin + '</p>';
+                    html += '<div class="d-flex flex-wrap align-items-center gap-2">';
+                    html += '<button type="button" class="fa-btn-ghost" data-toggle="collapse" data-target="#' + whyId + '" aria-expanded="false">Neden?</button>';
+                    html += '<button type="button" class="fa-btn-ghost" data-toggle="collapse" data-target="#' + recId + '" aria-expanded="false">Öneri</button>';
+                    html += '</div>';
+                    html += '<div class="collapse mt-2" id="' + whyId + '"><div class="small border border-secondary border-opacity-25 rounded p-2" style="background:rgba(15,23,42,.65);color:rgba(248,250,252,0.78);">' + a.neden + '</div></div>';
+                    html += '<div class="collapse mt-2" id="' + recId + '"><div class="small border border-success border-opacity-25 rounded p-2" style="background:rgba(16,185,129,.08);color:#d1fae5;">' + a.oneri + '</div></div>';
+                    html += '</div>';
+                });
+                el.innerHTML = html || '<p class="text-finalys-muted small">Uyarı yok.</p>';
+            }
+
+            function statusBadge(st) {
+                if (st === 'Onaylandı') return 'badge-success';
+                if (st === 'Reddedildi') return 'badge-danger';
+                return 'badge-warning text-dark';
+            }
+
+            function escapeHtml(s) {
+                if (s === undefined || s === null) return '';
+                return String(s)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function accountForCategory(kat) {
+                var k = (kat || '').toLowerCase();
+                if (k.indexOf('lojistik') >= 0) return { code: '760', name: 'Pazarlama Satış Giderleri' };
+                if (k.indexOf('akaryakıt') >= 0 || k.indexOf('yakıt') >= 0) return { code: '770', name: 'Genel Yönetim Giderleri — Akaryakıt' };
+                if (k.indexOf('ofis') >= 0 || k.indexOf('kırtasiye') >= 0) return { code: '770', name: 'Genel Yönetim Giderleri — Ofis' };
+                if (k.indexOf('gıda') >= 0) return { code: '770', name: 'Genel Yönetim Giderleri — Gıda' };
+                return { code: '770', name: 'Genel Yönetim Giderleri' };
+            }
+
+            function buildJournal(r) {
+                var mat = Number(r.mat) || 0;
+                var top = Number(r.top) || 0;
+                var kdvAmt = Math.max(0, top - mat);
+                var acc = accountForCategory(r.kat);
+                return [
+                    { code: acc.code, name: acc.name, borc: mat, alacak: 0 },
+                    { code: '191', name: 'İndirilecek KDV', borc: kdvAmt, alacak: 0 },
+                    { code: '320', name: 'Satıcılar', borc: 0, alacak: top }
+                ];
+            }
+
+            function renderJournal(r) {
+                var body = document.getElementById('faJournalBody');
+                if (!body) return;
+                var lines = buildJournal(r);
+                var html = '';
+                var sumB = 0, sumA = 0;
+                lines.forEach(function (l) {
+                    sumB += l.borc;
+                    sumA += l.alacak;
+                    html += '<tr>';
+                    html += '<td class="font-weight-bold" style="font-variant-numeric:tabular-nums;">' + escapeHtml(l.code) + '</td>';
+                    html += '<td>' + escapeHtml(l.name) + '</td>';
+                    html += '<td class="num">' + (l.borc ? fmtTr(Math.round(l.borc)) : '—') + '</td>';
+                    html += '<td class="num">' + (l.alacak ? fmtTr(Math.round(l.alacak)) : '—') + '</td>';
+                    html += '</tr>';
+                });
+                body.innerHTML = html;
+                var jb = document.getElementById('faJournalBorc');
+                var ja = document.getElementById('faJournalAlacak');
+                if (jb) jb.textContent = fmtTr(Math.round(sumB));
+                if (ja) ja.textContent = fmtTr(Math.round(sumA));
+            }
+
+            function openDetailModal(r) {
+                if (!r) return;
+                selectedRowId = r.id;
+                document.getElementById('faDmId').textContent = r.id || '—';
+                document.getElementById('faDmTed').textContent = r.ted || '—';
+                document.getElementById('faDmKdv').textContent = (String(r.kdv).indexOf('.') >= 0 ? r.kdv : r.kdv + ',00');
+                document.getElementById('faDmMat').textContent = fmtTr(Math.round(r.mat));
+                document.getElementById('faDmTop').textContent = fmtTr(Math.round(r.top));
+                document.getElementById('faDmSt').innerHTML = '<span class="badge ' + statusBadge(r.st) + '">' + escapeHtml(r.st) + '</span>';
+                renderJournal(r);
+
+                var banner = document.getElementById('faDetailAnomalyBanner');
+                var aText = document.getElementById('faDetailAnomalyText');
+                if (r.isAnomaly) {
+                    banner.classList.remove('d-none');
+                    aText.textContent = r.anomalyReason || 'IsAnomaly kaydı — inceleme önerilir.';
+                } else {
+                    banner.classList.add('d-none');
+                    aText.textContent = '';
+                }
+                $('#faDetailModal').modal('show');
+            }
+
+            function populateKdvFilter(rows) {
+                var sel = document.getElementById('faFilterKdv');
+                if (!sel) return;
+                var cur = sel.value;
+                var vals = {};
+                (rows || []).forEach(function (r) { vals[String(r.kdv)] = true; });
+                var keys = Object.keys(vals).sort(function (a, b) { return Number(a) - Number(b); });
+                var html = '<option value="">Tüm KDV</option>';
+                keys.forEach(function (k) {
+                    html += '<option value="' + escapeHtml(k) + '">%' + escapeHtml(k) + '</option>';
+                });
+                sel.innerHTML = html;
+                if (cur && vals[cur]) sel.value = cur;
+            }
+
+            function getFilteredRows() {
+                var qEl = document.getElementById('faTableSearch');
+                var kEl = document.getElementById('faFilterKdv');
+                var aEl = document.getElementById('faFilterAnomaly');
+                var q = (qEl && qEl.value ? qEl.value : '').trim().toLowerCase();
+                var kdv = kEl ? kEl.value : '';
+                var anom = aEl ? aEl.value : '';
+                return currentRows.filter(function (r) {
+                    if (q) {
+                        var hay = ((r.id || '') + ' ' + (r.ted || '')).toLowerCase();
+                        if (hay.indexOf(q) < 0) return false;
+                    }
+                    if (kdv !== '' && String(r.kdv) !== kdv) return false;
+                    if (anom === '1' && !r.isAnomaly) return false;
+                    if (anom === '0' && r.isAnomaly) return false;
+                    return true;
+                });
+            }
+
+            function updateFilterMeta(shown, total) {
+                var el = document.getElementById('faFilterMeta');
+                if (!el) return;
+                el.textContent = shown === total
+                    ? (total + ' kayıt')
+                    : (shown + ' / ' + total + ' kayıt');
+            }
+
+            function renderTable(rows) {
+                var tb = document.getElementById('faDetailTbody');
+                if (!tb) return;
+                var html = '';
+                rows.forEach(function (r, idx) {
+                    var anom = !!r.isAnomaly;
+                    var rowClass = anom ? ' class="fa-row-anomaly"' : '';
+                    html += '<tr' + rowClass + ' data-row-id="' + escapeHtml(r.id) + '">';
+                    html += '<td class="font-weight-bold" style="font-variant-numeric:tabular-nums;">' + escapeHtml(r.id) + '</td>';
+                    html += '<td>' + escapeHtml(r.ted) + '</td>';
+                    html += '<td class="num">' + (String(r.kdv).indexOf('.') >= 0 ? r.kdv : r.kdv + ',00') + '</td>';
+                    html += '<td class="num">' + fmtTr(Math.round(r.mat)) + '</td>';
+                    html += '<td class="num">' + fmtTr(Math.round(r.top)) + '</td>';
+                    html += '<td><span class="badge ' + statusBadge(r.st) + '">' + escapeHtml(r.st) + '</span></td>';
+                    if (anom && r.anomalyReason) {
+                        html += '<td class="fa-anomaly-note">' + escapeHtml(r.anomalyReason) + '</td>';
+                    } else if (anom) {
+                        html += '<td class="fa-anomaly-note">IsAnomaly kaydı — inceleme önerilir.</td>';
+                    } else {
+                        html += '<td class="text-finalys-muted small">—</td>';
+                    }
+                    html += '<td><button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fa-btn-detail"'
+                        + ' data-row-idx="' + idx + '">Detay</button></td>';
+                    html += '</tr>';
+                });
+                tb.innerHTML = html || '<tr><td colspan="8" class="text-center text-finalys-muted small py-4">Kayıt bulunamadı.</td></tr>';
+                updateFilterMeta(rows.length, currentRows.length);
+            }
+
+            function applyTableFilters() {
+                renderTable(getFilteredRows());
+            }
+
+            function resolveAnomaly(action) {
+                if (!selectedRowId) return;
+                var row = null;
+                for (var i = 0; i < currentRows.length; i++) {
+                    if (currentRows[i].id === selectedRowId) { row = currentRows[i]; break; }
+                }
+                if (!row || !row.isAnomaly || !row.dbId) return;
+                var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
+                var body = new URLSearchParams();
+                body.set('id', String(row.dbId));
+                body.set('action', action);
+                body.set('__RequestVerificationToken', tokenEl ? tokenEl.value : '');
+                fetch('/Receipt/AnomaliCoz', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body.toString()
+                }).then(function (r) {
+                    if (!r.ok) throw new Error('http ' + r.status);
+                    applyAnomalyResolution(row, action);
+                }).catch(function () {
+                    window.alert('İşlem kaydedilemedi. Lütfen tekrar deneyin.');
+                });
+            }
+
+            function applyAnomalyResolution(row, action) {
+                row.isAnomaly = false;
+                row.anomalyReason = null;
+                if (action === 'confirm') {
+                    row.st = 'Onaylandı';
+                } else {
+                    row.st = row.st === 'Reddedildi' ? row.st : 'İnceleme';
+                }
+                var d = DATA[currentPeriod] || DATA.monthly;
+                if (d && d.summary && d.summary.anomalies > 0) {
+                    d.summary.anomalies = Math.max(0, d.summary.anomalies - 1);
+                    updateSummary(d.summary);
+                }
+                applyTableFilters();
+                $('#faDetailModal').modal('hide');
+            }
+
+            function buildRadar(d) {
+                destroyChart('radar');
+                if (!document.getElementById('chartFaRadar')) return;
+                charts.radar = new Chart(document.getElementById('chartFaRadar'), {
+                    type: 'radar',
+                    data: {
+                        labels: d.radarLabels,
+                        datasets: [{
+                            label: 'AI Verimlilik Profili',
+                            data: d.radar,
+                            borderColor: blue,
+                            backgroundColor: 'rgba(59, 130, 246, 0.22)',
+                            pointBackgroundColor: '#1e293b',
+                            pointBorderColor: blue,
+                            pointHoverBackgroundColor: '#3b82f6',
+                            pointBorderWidth: 2,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: { position: 'bottom' },
+                        tooltips: {
+                            callbacks: {
+                                label: function (item, data) {
+                                    var det = (d.radarDetail || [])[item.index];
+                                    return data.labels[item.index] + ': %' + item.yLabel + (det ? ' (' + det + ')' : '');
+                                }
+                            }
+                        },
+                        scale: {
+                            ticks: {
+                                beginAtZero: true,
+                                max: 100,
+                                stepSize: 20,
+                                fontColor: text,
+                                backdropColor: 'rgba(15, 23, 42, 0.75)'
+                            },
+                            gridLines: { color: grid },
+                            angleLines: { color: grid },
+                            pointLabels: { fontColor: '#cbd5e1', fontSize: 11 }
+                        }
+                    }
+                });
+            }
+
+            function buildSavings(d) {
+                destroyChart('savings');
+                if (!document.getElementById('chartFaSavings') || !d.savingsCumulative) return;
+                charts.savings = new Chart(document.getElementById('chartFaSavings'), {
+                    type: 'line',
+                    data: {
+                        labels: d.savingsLabels,
+                        datasets: [{
+                            label: 'Kümülatif tasarruf (bin ₺)',
+                            data: d.savingsCumulative,
+                            borderColor: green,
+                            backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#0f172a',
+                            pointBorderColor: green,
+                            pointBorderWidth: 2,
+                            lineTension: 0.35,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: { display: false },
+                        tooltips: {
+                            enabled: true,
+                            callbacks: {
+                                label: function (item, data) {
+                                    var v = data.datasets[item.datasetIndex].data[item.index];
+                                    return (item.index === 0 ? 'Başlangıç' : 'Kümülatif') + ': ' + v + ' bin ₺';
+                                }
+                            }
+                        },
+                        scales: {
+                            xAxes: [{ ticks: { fontColor: text }, gridLines: { color: grid } }],
+                            yAxes: [{
+                                ticks: {
+                                    fontColor: text,
+                                    beginAtZero: true,
+                                    callback: function (v) { return v + 'K'; }
+                                },
+                                gridLines: { color: grid, zeroLineColor: 'rgba(16, 185, 129, 0.25)' }
+                            }]
+                        }
+                    }
+                });
+            }
+
+            function setPeriodButtons(period) {
+                ['finalysPeriodMonthly', 'finalysPeriodQuarterly', 'finalysPeriodYearly'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.classList.remove('active');
+                });
+                var m = { monthly: 'finalysPeriodMonthly', quarterly: 'finalysPeriodQuarterly', yearly: 'finalysPeriodYearly' };
+                var btn = document.getElementById(m[period]);
+                if (btn) btn.classList.add('active');
+            }
+
+            function updateSubtitles(period) {
+                var r = {
+                    monthly: 'Kayıtlarınızdan hesaplanan 0–100 arası oranlar',
+                    quarterly: 'Kayıtlarınızdan hesaplanan 0–100 arası oranlar',
+                    yearly: 'Kayıtlarınızdan hesaplanan 0–100 arası oranlar'
+                };
+                var s = {
+                    monthly: 'Senaryo: en yüksek gider kategorilerinde %10 azaltım (bin ₺)',
+                    quarterly: 'Senaryo: en yüksek gider kategorilerinde %10 azaltım (bin ₺)',
+                    yearly: 'Senaryo: en yüksek gider kategorilerinde %10 azaltım (bin ₺)'
+                };
+                var elR = document.getElementById('faSubtitleRadar');
+                var elS = document.getElementById('faSubtitleSavings');
+                if (elR) elR.textContent = r[period] || r.monthly;
+                if (elS) elS.textContent = s[period] || s.monthly;
+            }
+
+            function refreshAll(period, jitter) {
+                currentPeriod = period || currentPeriod;
+                var d = getData(currentPeriod, jitter || 0);
+                setPeriodButtons(currentPeriod);
+                updateSubtitles(currentPeriod);
+                updateSummary(d.summary);
+                renderReceipts(d.receipts);
+                renderAnomalies(d.anomalies);
+                buildRadar(d);
+                buildSavings(d);
+                currentRows = (d.rows || []).map(function (r) { return Object.assign({}, r); });
+                populateKdvFilter(currentRows);
+                applyTableFilters();
+                window.requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
+            }
+
+            function bindPeriod() {
+                var m = document.getElementById('finalysPeriodMonthly');
+                var q = document.getElementById('finalysPeriodQuarterly');
+                var y = document.getElementById('finalysPeriodYearly');
+                if (m) m.addEventListener('click', function () { refreshAll('monthly', 0); });
+                if (q) q.addEventListener('click', function () { refreshAll('quarterly', 0); });
+                if (y) y.addEventListener('click', function () { refreshAll('yearly', 0); });
+            }
+
+            function bindRefresh() {
+                var btn = document.getElementById('finalysBtnRefresh');
+                var icon = document.getElementById('finalysRefreshIcon');
+                var label = document.getElementById('finalysRefreshLabel');
+                if (!btn) return;
+                btn.addEventListener('click', function () {
+                    btn.disabled = true;
+                    if (icon) {
+                        icon.classList.add('fa-spin');
+                        icon.classList.remove('fa-arrows-rotate');
+                        icon.classList.add('fa-spinner');
+                    }
+                    if (label) label.textContent = 'Yükleniyor…';
+                    window.setTimeout(function () {
+                        refreshAll(currentPeriod, 0);
+                        btn.disabled = false;
+                        if (icon) {
+                            icon.classList.remove('fa-spin', 'fa-spinner');
+                            icon.classList.add('fa-arrows-rotate');
+                        }
+                        if (label) label.textContent = 'Yenile';
+                    }, 800);
+                });
+            }
+
+            function setOcrBusy(busy) {
+                ocrBusy = busy;
+                var w = document.getElementById('faOcrWidget');
+                var st = document.getElementById('faOcrStatus');
+                var sub = document.getElementById('faOcrSub');
+                if (!w || !st) return;
+                if (busy) {
+                    w.classList.add('fa-ocr-widget--busy');
+                    st.textContent = 'AI Analiz Ediyor…';
+                    if (sub) sub.textContent = 'Mobil kanaldan yeni fiş alındı · OCR + sınıflandırma';
+                } else {
+                    w.classList.remove('fa-ocr-widget--busy');
+                    st.textContent = 'Canlı kanal aktif';
+                    if (sub) sub.textContent = 'FinAlys canlı kanal';
+                }
+            }
+
+            function bindInteractions() {
+                var list = document.getElementById('faReceiptList');
+                if (list) {
+                    list.addEventListener('click', function (e) {
+                        var row = e.target.closest('.fa-receipt-row');
+                        if (!row) return;
+                        var idx = parseInt(row.getAttribute('data-receipt-idx'), 10);
+                        if (!isNaN(idx) && receiptsCache[idx]) openQuickPreview(receiptsCache[idx]);
+                    });
+                    list.addEventListener('keydown', function (e) {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        var row = e.target.closest('.fa-receipt-row');
+                        if (!row) return;
+                        e.preventDefault();
+                        var idx = parseInt(row.getAttribute('data-receipt-idx'), 10);
+                        if (!isNaN(idx) && receiptsCache[idx]) openQuickPreview(receiptsCache[idx]);
+                    });
+                }
+
+                var tb = document.getElementById('faDetailTbody');
+                if (tb) {
+                    tb.addEventListener('click', function (e) {
+                        var btn = e.target.closest('.fa-btn-detail');
+                        if (!btn) return;
+                        var tr = btn.closest('tr');
+                        var id = tr ? tr.getAttribute('data-row-id') : null;
+                        var row = null;
+                        if (id) {
+                            for (var i = 0; i < currentRows.length; i++) {
+                                if (currentRows[i].id === id) { row = currentRows[i]; break; }
+                            }
+                        }
+                        if (!row) {
+                            var filtered = getFilteredRows();
+                            var idx = parseInt(btn.getAttribute('data-row-idx'), 10);
+                            row = filtered[idx];
+                        }
+                        if (row) openDetailModal(row);
+                    });
+                }
+
+                var search = document.getElementById('faTableSearch');
+                var kdv = document.getElementById('faFilterKdv');
+                var anom = document.getElementById('faFilterAnomaly');
+                if (search) search.addEventListener('input', applyTableFilters);
+                if (kdv) kdv.addEventListener('change', applyTableFilters);
+                if (anom) anom.addEventListener('change', applyTableFilters);
+
+                var confirmBtn = document.getElementById('faAnomalyConfirm');
+                var dismissBtn = document.getElementById('faAnomalyDismiss');
+                if (confirmBtn) confirmBtn.addEventListener('click', function () { resolveAnomaly('confirm'); });
+                if (dismissBtn) dismissBtn.addEventListener('click', function () { resolveAnomaly('dismiss'); });
+            }
+
+            refreshAll('monthly', 0);
+            bindPeriod();
+            bindRefresh();
+            bindInteractions();
+
+            if (window.signalR && window.signalR.HubConnectionBuilder) {
+                try {
+                    var conn = new signalR.HubConnectionBuilder()
+                        .withUrl('/dashboardHub')
+                        .withAutomaticReconnect()
+                        .build();
+
+                    conn.on('ReceiptPosted', function () {
+                        setOcrBusy(true);
+                        fetch('/api/dashboard/fis', { cache: 'no-store' })
+                            .then(function (r) { return r.json(); })
+                            .then(function (payload) { setPageData(payload); })
+                            .catch(function () { /* ignore */ })
+                            .then(function () { setOcrBusy(false); });
+                    });
+
+                    conn.start().catch(function () { /* ignore */ });
+                } catch (e) {
+                    /* ignore */
+                }
+            }
+
+        })();
+    </script>

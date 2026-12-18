@@ -1,0 +1,91 @@
+<style>
+    .finalys-empty-wrap { position: relative; }
+    .finalys-empty-msg {
+        position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 1rem; background: rgba(30, 41, 59, 0.92); color: #94a3b8;
+        font-size: 0.84rem; line-height: 1.5; border-radius: 8px; z-index: 2;
+    }
+    .finalys-empty-msg a { color: #93c5fd; font-weight: 600; }
+    .finalys-empty-row td { text-align: center; color: #94a3b8; padding: 1.5rem 1rem !important; font-size: 0.84rem; }
+</style>
+<script>
+    // Veri olmayan dönem/kategori için grafik ve tablolarda yönlendirici bilgi mesajı gösterir.
+    (function () {
+        var MSG = 'Bu dönem için kayıtlı veri yok. <a href="/Receipt/VeriGiris">Fiş &amp; Veri Girişi</a> ekranından kayıt ekleyin veya başka bir dönem seçin.';
+        var ROW_MSG = 'Gösterilecek kayıt yok. <a href="/Receipt/VeriGiris">Fiş &amp; Veri Girişi</a> ekranından kayıt ekleyebilir veya başka bir dönem seçebilirsiniz.';
+        var TBODIES = ['gelirDetailTbody', 'nakitMovementTbody', 'bvDetailTbody', 'vuDetailTbody', 'raDetailTbody', 'faDetailTbody'];
+
+        function isEmptyChart(c) {
+            var sets = (c.data && c.data.datasets) || [];
+            if (!sets.length) return true;
+            for (var i = 0; i < sets.length; i++) {
+                var d = sets[i].data || [];
+                for (var j = 0; j < d.length; j++) {
+                    var v = d[j];
+                    if (v !== null && typeof v === 'object') return false; // nokta/obje verisi: boş sayma
+                    if (typeof v === 'number' && isFinite(v) && v !== 0) return false;
+                }
+            }
+            return true;
+        }
+
+        function checkCharts() {
+            if (!window.Chart || !Chart.instances) return;
+            Object.keys(Chart.instances).forEach(function (k) {
+                var c = Chart.instances[k];
+                if (!c || !c.canvas || !c.canvas.parentNode) return;
+                var host = c.canvas.parentNode;
+                var existing = host.querySelector(':scope > .finalys-empty-msg');
+                if (isEmptyChart(c)) {
+                    host.classList.add('finalys-empty-wrap');
+                    if (!existing) {
+                        var div = document.createElement('div');
+                        div.className = 'finalys-empty-msg';
+                        div.innerHTML = '<i class="fas fa-chart-line mb-2" aria-hidden="true"></i><span>' + MSG + '</span>';
+                        host.appendChild(div);
+                    }
+                } else if (existing) {
+                    existing.parentNode.removeChild(existing);
+                }
+            });
+        }
+
+        function checkTable(tb) {
+            var real = Array.prototype.filter.call(tb.children, function (r) { return !r.classList.contains('finalys-empty-row'); });
+            var ph = tb.querySelector(':scope > .finalys-empty-row');
+            if (real.length === 0) {
+                if (!ph) {
+                    var cols = 1, table = tb.closest('table');
+                    if (table) { var th = table.querySelectorAll('thead th'); if (th.length) cols = th.length; }
+                    var tr = document.createElement('tr');
+                    tr.className = 'finalys-empty-row';
+                    tr.innerHTML = '<td colspan="' + cols + '">' + ROW_MSG + '</td>';
+                    tb.appendChild(tr);
+                }
+            } else if (ph) {
+                tb.removeChild(ph);
+            }
+        }
+
+        function checkAll() {
+            checkCharts();
+            TBODIES.forEach(function (id) { var tb = document.getElementById(id); if (tb) checkTable(tb); });
+        }
+
+        TBODIES.forEach(function (id) {
+            var tb = document.getElementById(id);
+            if (tb && window.MutationObserver) new MutationObserver(function () { checkTable(tb); }).observe(tb, { childList: true });
+        });
+
+        ['finalysPeriodMonthly', 'finalysPeriodQuarterly', 'finalysPeriodYearly'].forEach(function (id) {
+            var b = document.getElementById(id);
+            if (b) b.addEventListener('click', function () { window.setTimeout(checkAll, 150); });
+        });
+        var refresh = document.getElementById('finalysBtnRefresh');
+        if (refresh) refresh.addEventListener('click', function () { window.setTimeout(checkAll, 1200); });
+        if (window.jQuery) window.jQuery('a[data-toggle="pill"]').on('shown.bs.tab', function () { window.setTimeout(checkAll, 50); });
+
+        checkAll();
+        window.setTimeout(checkAll, 400);
+    })();
+</script>

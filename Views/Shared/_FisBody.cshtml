@@ -1,0 +1,273 @@
+
+<div class="fa-page pb-5 w-100">
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Toplam İşlenen Fiş</div>
+                        <div class="metric" id="faMetricCount">0</div>
+                        <div class="small text-finalys-muted mt-2">FinAlys + manuel</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(59, 130, 246, 0.16); color: #3b82f6;">
+                        <i class="fas fa-file-invoice" aria-hidden="true" title="İşlenen fişler"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Analiz Edilen Toplam Tutar</div>
+                        <div class="metric" id="faMetricAmount">₺0</div>
+                        <div class="small text-finalys-muted mt-2">KDV dahil</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(148, 163, 184, 0.14); color: #cbd5e1;">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+            <div class="card summary-card border-0 shadow-sm h-100" id="faAnomalyCard">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Tespit Edilen Anomali / Hata</div>
+                        <div class="metric" style="color:#fca5a5;" id="faMetricAnomaly">0</div>
+                        <div class="small mt-2" id="faMetricAnomalyHint" style="color:#fecaca;">İnceleme bekliyor</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(239, 68, 68, 0.16); color: #ef4444;">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card summary-card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="text-finalys-muted small font-weight-bold mb-1">Operasyonel Verimlilik Skoru</div>
+                        <div class="metric" style="color:#6ee7b7;" id="faMetricScore">%0</div>
+                        <div class="small text-finalys-muted mt-2">AI konsensüs</div>
+                    </div>
+                    <div class="icon-wrap" style="background: rgba(16, 185, 129, 0.16); color: #10b981;">
+                        <i class="fas fa-star" aria-hidden="true" title="Verimlilik skoru"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-5 mb-4 mb-lg-0">
+            <div class="card panel-card border-0 shadow-sm h-100">
+                <div class="card-header"><i class="fas fa-file-invoice mr-2 text-info"></i>Dijital Arşiv — Son İşlenen Fişler</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-2">Son kaydedilen gider fişleri</p>
+                    <div class="fa-receipt-list" id="faReceiptList"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card panel-card border-0 shadow-sm">
+                <div class="card-header"><i class="fas fa-chart-pie mr-2 text-success"></i>Harcama Dağılımı ve Verimlilik (AI Radar)</div>
+                <div class="card-body pt-2">
+                    <p class="text-finalys-muted small mb-2" id="faSubtitleRadar">Kayıtlarınızdan hesaplanan 0–100 arası oranlar</p>
+                    <div class="chart-wrap chart-wrap-sm">
+                        <canvas id="chartFaRadar"></canvas>
+                    </div>
+                    <div class="finalys-howto">Değer 0–100: köşe ne kadar dışta ise o alan o kadar düzenli. Noktaya gelince kayıt sayısı görünür.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="fa-anomaly-panel p-3 p-md-4 mb-4 w-100">
+        <div class="d-flex flex-column flex-md-row align-items-start justify-content-between mb-3">
+            <div>
+                <h2 class="h5 text-white font-weight-bold mb-1">Yapay Zeka Anomali Tespit &amp; Öngörü Merkezi</h2>
+                <p class="text-finalys-muted small mb-0">Sıra dışı harcama, mükerrer fiş ve kategori sapmaları — aksiyon önerileriyle birlikte.</p>
+            </div>
+            <span class="badge badge-danger mt-2 mt-md-0" id="faAnomalyBadge">0 açık uyarı</span>
+        </div>
+        <div id="faAnomalyList"></div>
+    </div>
+
+    <div class="card panel-card border-0 shadow-sm mb-4 w-100">
+        <div class="card-header">Operasyonel Tasarruf Potansiyeli</div>
+        <div class="card-body pt-2">
+            <p class="text-finalys-muted small mb-2" id="faSubtitleSavings">Senaryo: en yüksek gider kategorilerinde %10 azaltım (bin ₺)</p>
+            <div class="chart-wrap">
+                <canvas id="chartFaSavings"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-2" style="background:#1e293b;border-radius:12px;border:1px solid rgba(148,163,184,.12)!important;">
+        <div class="card-header border-bottom-0 pb-0 pt-3 px-3" style="background:transparent;">
+            <span class="font-weight-bold text-white">Detaylı Fiş ve Muhasebe Kayıtları</span>
+            <span class="text-finalys-muted small d-block mt-1">FinAlys mobil akışı ile senkron — KDV, matrah ve AI onay durumu</span>
+        </div>
+        <div class="fa-filter-bar">
+            <div class="fa-search-wrap">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input type="search" class="form-control fa-search-input" id="faTableSearch"
+                       placeholder="Fiş ID veya tedarikçi ara…" autocomplete="off" aria-label="Fiş ara" />
+            </div>
+            <select class="custom-select" id="faFilterKdv" aria-label="KDV filtresi">
+                <option value="">Tüm KDV</option>
+            </select>
+            <select class="custom-select" id="faFilterAnomaly" aria-label="Anomali filtresi">
+                <option value="">Tüm kayıtlar</option>
+                <option value="1">Sadece anomali</option>
+                <option value="0">Anomalisi olmayan</option>
+            </select>
+            <span class="fa-filter-meta" id="faFilterMeta"></span>
+        </div>
+        <div class="card-body p-0 pt-2">
+            <div class="table-responsive">
+                <table class="table fa-table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fiş ID</th>
+                            <th scope="col">Tedarikçi</th>
+                            <th class="num" scope="col">KDV (%)</th>
+                            <th class="num" scope="col">Matrah (₺)</th>
+                            <th class="num" scope="col">Toplam Tutar (₺)</th>
+                            <th scope="col">AI Onay Durumu</th>
+                            <th scope="col">Anomali</th>
+                            <th scope="col">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="faDetailTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="fa-ocr-widget" id="faOcrWidget" aria-live="polite">
+    <div class="fa-ocr-head">
+        <span class="fa-ocr-label"><i class="fas fa-camera mr-2" style="color:#93c5fd;" aria-hidden="true"></i>OCR İşleme Durumu</span>
+        <span class="fa-ocr-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+    </div>
+    <div class="fa-ocr-status" id="faOcrStatus">Canlı kanal aktif</div>
+    <div class="fa-ocr-sub" id="faOcrSub">FinAlys canlı kanal</div>
+</div>
+
+@* Quick Preview Modal — Son İşlenen Fişler *@
+<div class="modal fade fa-modal" id="faQuickPreviewModal" tabindex="-1" role="dialog" aria-labelledby="faQuickPreviewTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="faQuickPreviewTitle">Fiş Önizleme</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Kapat"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="fa-modal-preview-box mb-3" id="faQpPreview">
+                    <i class="fas fa-file-invoice" id="faQpIcon" aria-hidden="true"></i>
+                    <div class="small text-finalys-muted">Dijital fiş önizleme taslağı</div>
+                    <div class="font-weight-bold text-white" id="faQpPreviewName">—</div>
+                </div>
+                <div class="fa-modal-kv">
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">Fiş Adı</div>
+                        <div class="val" id="faQpName">—</div>
+                    </div>
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">Tarih</div>
+                        <div class="val" id="faQpDate">—</div>
+                    </div>
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">AI Kategori</div>
+                        <div class="val"><span class="fa-cat-pill" id="faQpCat">—</span></div>
+                    </div>
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">Taranan Tutar</div>
+                        <div class="val" id="faQpAmount">—</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Fiş ve Muhasebe Detayı Modalı *@
+<div class="modal fade fa-modal" id="faDetailModal" tabindex="-1" role="dialog" aria-labelledby="faDetailModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="faDetailModalTitle">Fiş ve Muhasebe Detayı</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Kapat"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="faDetailAnomalyBanner" class="fa-anomaly-banner d-none">
+                    <div class="fa-anomaly-banner-title"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i> AI Anomali Uyarısı</div>
+                    <p class="small mb-3 mb-md-2" style="color:#fecaca;line-height:1.5;" id="faDetailAnomalyText"></p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-danger" id="faAnomalyConfirm" style="border-radius:8px;">Anomaliyi Onayla</button>
+                        <button type="button" class="btn btn-sm btn-outline-light" id="faAnomalyDismiss" style="border-radius:8px;">Yoksay</button>
+                    </div>
+                </div>
+                <div class="fa-modal-kv mb-3">
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">Fiş ID</div>
+                        <div class="val" id="faDmId">—</div>
+                    </div>
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">Tedarikçi</div>
+                        <div class="val" id="faDmTed">—</div>
+                    </div>
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">KDV (%)</div>
+                        <div class="val" id="faDmKdv">—</div>
+                    </div>
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">Matrah (₺)</div>
+                        <div class="val" id="faDmMat">—</div>
+                    </div>
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">Toplam Tutar (₺)</div>
+                        <div class="val" id="faDmTop">—</div>
+                    </div>
+                    <div class="fa-modal-kv-item">
+                        <div class="lbl">AI Onay</div>
+                        <div class="val" id="faDmSt">—</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="text-white font-weight-bold mb-0" style="font-size:0.85rem;">Muhasebe Yevmiye Fişi Önizlemesi</h6>
+                    <span class="badge badge-info" style="font-weight:650;">Otomatik üretildi</span>
+                </div>
+                <div class="table-responsive rounded" style="border:1px solid rgba(148,163,184,.12);">
+                    <table class="table fa-journal table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Hesap Kodu</th>
+                                <th>Hesap Adı</th>
+                                <th class="num">Borç (₺)</th>
+                                <th class="num">Alacak (₺)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="faJournalBody"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2" class="font-weight-bold text-right text-finalys-muted">Toplam</td>
+                                <td class="num font-weight-bold" id="faJournalBorc">—</td>
+                                <td class="num font-weight-bold" id="faJournalAlacak">—</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+

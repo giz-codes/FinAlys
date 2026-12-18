@@ -1,0 +1,342 @@
+    <script type="application/json" id="finalys-page-data-gelir">@Html.Raw(ViewBag.PageDataJsonGelir as string ?? "{}")</script>
+    <script>
+        (function () {
+            var trendCanvas = document.getElementById('chartIncomeExpenseTrend');
+            if (!trendCanvas) return;
+
+            var primary = '#3b82f6';
+            var green = '#10b981';
+            var red = '#ef4444';
+            var grid = 'rgba(148, 163, 184, 0.15)';
+            var text = '#94a3b8';
+
+            Chart.defaults.global.defaultFontFamily = "'Inter', 'Segoe UI', sans-serif";
+            Chart.defaults.global.legend.labels.fontColor = text;
+            Chart.defaults.global.legend.labels.boxWidth = 12;
+
+            var gelirCharts = {};
+            var currentPeriod = 'monthly';
+
+            var pageDataJsonEl = document.getElementById('finalys-page-data-gelir');
+            var PERIOD_DATA = pageDataJsonEl ? JSON.parse(pageDataJsonEl.textContent) : {};
+
+            function cloneDeep(o) {
+                return JSON.parse(JSON.stringify(o));
+            }
+
+            function getDataset(period, jitterStrength) {
+                var base = PERIOD_DATA[period];
+                if (!base) return null;
+                var d = cloneDeep(base);
+                return d;
+            }
+
+            function destroyChart(key) {
+                if (gelirCharts[key]) {
+                    gelirCharts[key].destroy();
+                    gelirCharts[key] = null;
+                }
+            }
+
+            function destroyAllCharts() {
+                ['incomeExpense', 'doughnut', 'area', 'line', 'breakEven'].forEach(destroyChart);
+            }
+
+            function badgeHtml(key) {
+                if (key === 'gelir') return '<span class="badge-type" style="background:rgba(16,185,129,.2);color:#10b981;">Gelir</span>';
+                if (key === 'gider') return '<span class="badge-type" style="background:rgba(239,68,68,.2);color:#f87171;">Gider</span>';
+                return '<span class="badge-type" style="background:rgba(59,130,246,.25);color:#93c5fd;">Net</span>';
+            }
+
+            function fmtCell(n) {
+                var v = Math.round(n * 10) / 10;
+                var abs = Math.abs(v);
+                var s = (abs % 1 === 0 ? abs.toFixed(0) : abs.toFixed(1)).replace('.', ',');
+                return v < 0 ? '−' + s : s;
+            }
+
+            function renderTable(d) {
+                var thead = document.getElementById('gelirDetailThead');
+                var tbody = document.getElementById('gelirDetailTbody');
+                if (!thead || !tbody) return;
+                var cols = d.table.columns;
+                var h = '<tr><th scope="col">Kategori</th><th scope="col">Tür</th>';
+                cols.forEach(function (c) {
+                    h += '<th class="num" scope="col">' + c + '</th>';
+                });
+                h += '<th class="num" scope="col">Toplam</th></tr>';
+                thead.innerHTML = h;
+                var body = '';
+                d.table.rows.forEach(function (row) {
+                    var trClass = row.key === 'net' ? ' class="row-net"' : '';
+                    body += '<tr' + trClass + '><td>' + finalysEsc(row.name) + '</td><td>' + badgeHtml(row.key) + '</td>';
+                    row.values.forEach(function (v) {
+                        body += '<td class="num">' + fmtCell(v) + '</td>';
+                    });
+                    body += '<td class="num font-weight-bold">' + fmtCell(row.total) + '</td></tr>';
+                });
+                tbody.innerHTML = body;
+            }
+
+            function updateSubtitles(period) {
+                var st = {
+                    monthly: {
+                        trend: 'Son 12 ay — karşılaştırmalı sütun grafiği',
+                        doughnut: 'Kategori bazlı yüzde (yıllık gider dağılımı)',
+                        area: 'Net sonuç — aylık alan grafiği',
+                        line: 'Aylık marj (%) — çizgi grafiği',
+                        be: 'Maliyet ve gelir eğrilerinin kesişimi — hacim (bin birim)',
+                        hint: 'Aylık kırılım (örnek veri)'
+                    },
+                    quarterly: {
+                        trend: 'Çeyrek bazlı gelir ve gider — Q1–Q4 karşılaştırması',
+                        doughnut: 'Gider kırılımı (çeyreklik dağılım)',
+                        area: 'Net kâr/zarar — çeyreklik alan grafiği',
+                        line: 'Çeyreklik kâr marjı (%) — çizgi grafiği',
+                        be: 'Başabaş analizi — çeyreklik ölçek (örnek)',
+                        hint: 'Çeyreklik kırılım (Q1–Q4, örnek veri)'
+                    },
+                    yearly: {
+                        trend: 'Yıllık gelir ve gider trendi',
+                        doughnut: 'Gider dağılımı (son dönem yıllık)',
+                        area: 'Net kâr/zarar — yıllık alan grafiği',
+                        line: 'Yıllık kâr marjı (%) — çizgi grafiği',
+                        be: 'Uzun vadeli başabaş — hacim / gelir / maliyet',
+                        hint: 'Yıllık kırılım (örnek veri)'
+                    }
+                };
+                var x = st[period] || st.monthly;
+                var el = function (id, txt) { var e = document.getElementById(id); if (e) e.textContent = txt; };
+                el('gelirSubtitleTrend', x.trend);
+                el('gelirSubtitleDoughnut', x.doughnut);
+                el('gelirSubtitleArea', x.area);
+                el('gelirSubtitleLine', x.line);
+                el('gelirSubtitleBreakEven', x.be);
+                el('gelirTableHint', x.hint);
+            }
+
+            function updateSummaryMetrics(d) {
+                var s = d.summary;
+                var ei = document.getElementById('gelirMetricIncome');
+                var ex = document.getElementById('gelirMetricExpense');
+                var ne = document.getElementById('gelirMetricNet');
+                var ma = document.getElementById('gelirMetricMargin');
+                if (ei) ei.textContent = '₺' + s.incomeM + 'M';
+                if (ex) ex.textContent = '₺' + s.expenseM + 'M';
+                if (ne) ne.textContent = '₺' + s.netK + 'K';
+                if (ma) ma.textContent = '%' + s.marginPct;
+            }
+
+            function updateGelirAi(d) {
+                var t = document.getElementById('gelirAiText');
+                if (t) t.textContent = d.aiInsight || '';
+            }
+
+            function buildCharts(d) {
+                destroyAllCharts();
+
+                gelirCharts.incomeExpense = new Chart(document.getElementById('chartIncomeExpenseTrend'), {
+                    type: 'bar',
+                    data: {
+                        labels: d.labels,
+                        datasets: [
+                            { label: 'Gelir', backgroundColor: 'rgba(16, 185, 129, 0.85)', borderColor: green, borderWidth: 1, data: d.incomeBar },
+                            { label: 'Gider', backgroundColor: 'rgba(239, 68, 68, 0.78)', borderColor: red, borderWidth: 1, data: d.expenseBar }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            xAxes: [{ ticks: { fontColor: text, maxRotation: 45, minRotation: 0 }, gridLines: { color: grid, zeroLineColor: grid } }],
+                            yAxes: [{ ticks: { fontColor: text, callback: function (v) { return v + 'K'; } }, gridLines: { color: grid, zeroLineColor: grid } }]
+                        },
+                        legend: { position: 'bottom' },
+                        tooltips: { mode: 'index', intersect: false, callbacks: { label: function (item, data) { var ds = data.datasets[item.datasetIndex]; return ds.label + ': ' + ds.data[item.index] + 'K ₺'; } } }
+                    }
+                });
+
+                gelirCharts.doughnut = new Chart(document.getElementById('chartExpenseDistribution'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: d.doughnutLabels || [],
+                        datasets: [{
+                            data: d.doughnut,
+                            backgroundColor: ['rgba(59, 130, 246, 0.92)', 'rgba(16, 185, 129, 0.88)', 'rgba(239, 68, 68, 0.82)', 'rgba(99, 102, 241, 0.85)', 'rgba(20, 184, 166, 0.85)', 'rgba(100, 116, 139, 0.85)'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: finalysPieLegend(text),
+                        tooltips: { callbacks: { label: function (it, data) { return data.labels[it.index] + ': %' + data.datasets[0].data[it.index]; } } },
+                        cutoutPercentage: 58
+                    }
+                });
+
+                gelirCharts.area = new Chart(document.getElementById('chartProfitLossArea'), {
+                    type: 'line',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{
+                            label: 'Net Kâr (K ₺)',
+                            data: d.net,
+                            borderColor: primary,
+                            backgroundColor: 'rgba(59, 130, 246, 0.22)',
+                            pointBackgroundColor: primary,
+                            fill: true,
+                            lineTension: 0.35
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            xAxes: [{ ticks: { fontColor: text }, gridLines: { color: grid } }],
+                            yAxes: [{ ticks: { fontColor: text }, gridLines: { color: grid } }]
+                        },
+                        legend: { display: false }
+                    }
+                });
+
+                gelirCharts.line = new Chart(document.getElementById('chartMarginLine'), {
+                    type: 'line',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{
+                            label: 'Marj %',
+                            data: d.margin,
+                            borderColor: green,
+                            backgroundColor: 'transparent',
+                            pointBackgroundColor: green,
+                            pointRadius: 3,
+                            borderWidth: 2,
+                            fill: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            xAxes: [{ ticks: { fontColor: text }, gridLines: { color: grid } }],
+                            yAxes: [{ ticks: { fontColor: text, callback: function (v) { return v + '%'; } }, gridLines: { color: grid } }]
+                        },
+                        legend: { display: false },
+                        tooltips: { callbacks: { label: function (item) { return 'Marj: ' + item.yLabel + '%'; } } }
+                    }
+                });
+
+                gelirCharts.breakEven = new Chart(document.getElementById('chartBreakEven'), {
+                    type: 'line',
+                    data: {
+                        labels: d.breakEven.labels,
+                        datasets: [
+                            { label: 'Gelir', data: d.breakEven.revenue, borderColor: green, backgroundColor: 'transparent', borderWidth: 2, fill: false, pointRadius: 0 },
+                            { label: 'Toplam Maliyet', data: d.breakEven.cost, borderColor: red, backgroundColor: 'transparent', borderWidth: 2, fill: false, pointRadius: 0 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            xAxes: [{ scaleLabel: { display: true, labelString: 'Hacim (bin birim)', fontColor: text }, ticks: { fontColor: text }, gridLines: { color: grid } }],
+                            yAxes: [{ scaleLabel: { display: true, labelString: 'Bin ₺', fontColor: text }, ticks: { fontColor: text }, gridLines: { color: grid } }]
+                        },
+                        legend: { position: 'bottom' },
+                        tooltips: { mode: 'index', intersect: false }
+                    }
+                });
+            }
+
+            function setActivePeriodButton(period) {
+                ['finalysPeriodMonthly', 'finalysPeriodQuarterly', 'finalysPeriodYearly'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.classList.remove('active');
+                });
+                var map = { monthly: 'finalysPeriodMonthly', quarterly: 'finalysPeriodQuarterly', yearly: 'finalysPeriodYearly' };
+                var btn = document.getElementById(map[period]);
+                if (btn) btn.classList.add('active');
+            }
+
+            function refreshDashboard(period, jitterStrength) {
+                currentPeriod = period || currentPeriod;
+                var d = getDataset(currentPeriod, jitterStrength || 0);
+                if (!d) return;
+                updateSubtitles(currentPeriod);
+                setActivePeriodButton(currentPeriod);
+                buildCharts(d);
+                renderTable(d);
+                if (!jitterStrength) {
+                    updateSummaryMetrics(d);
+                    updateGelirAi(d);
+                }
+                else {
+                    var inc = d.incomeBar.reduce(function (a, b) { return a + b; }, 0);
+                    var exp = d.expenseBar.reduce(function (a, b) { return a + b; }, 0);
+                    var netK = inc - exp;
+                    var lastMar = d.margin[d.margin.length - 1];
+                    var fmtM = function (k) { return (k / 1000).toFixed(2).replace('.', ','); };
+                    var ei = document.getElementById('gelirMetricIncome');
+                    var ex = document.getElementById('gelirMetricExpense');
+                    var ne = document.getElementById('gelirMetricNet');
+                    var ma = document.getElementById('gelirMetricMargin');
+                    if (ei) ei.textContent = '₺' + fmtM(inc) + 'M';
+                    if (ex) ex.textContent = '₺' + fmtM(exp) + 'M';
+                    if (ne) ne.textContent = '₺' + Math.round(netK) + 'K';
+                    if (ma) ma.textContent = '%' + lastMar.toFixed(1).replace('.', ',');
+                }
+                window.requestAnimationFrame(function () {
+                    window.dispatchEvent(new Event('resize'));
+                });
+            }
+
+            function bindPeriodClicks() {
+                function onPeriod(p) {
+                    refreshDashboard(p, 0);
+                }
+                var m = document.getElementById('finalysPeriodMonthly');
+                var q = document.getElementById('finalysPeriodQuarterly');
+                var y = document.getElementById('finalysPeriodYearly');
+                if (m) m.addEventListener('click', function () { onPeriod('monthly'); });
+                if (q) q.addEventListener('click', function () { onPeriod('quarterly'); });
+                if (y) y.addEventListener('click', function () { onPeriod('yearly'); });
+            }
+
+            function bindRefresh() {
+                var btn = document.getElementById('finalysBtnRefresh');
+                var icon = document.getElementById('finalysRefreshIcon');
+                var label = document.getElementById('finalysRefreshLabel');
+                if (!btn) return;
+                btn.addEventListener('click', function () {
+                    btn.disabled = true;
+                    if (icon) {
+                        icon.classList.add('fa-spin');
+                        icon.classList.remove('fa-arrows-rotate');
+                        icon.classList.add('fa-spinner');
+                    }
+                    if (label) label.textContent = 'Yükleniyor…';
+                    window.setTimeout(function () {
+                        refreshDashboard(currentPeriod, 0);
+                        btn.disabled = false;
+                        if (icon) {
+                            icon.classList.remove('fa-spin', 'fa-spinner');
+                            icon.classList.add('fa-arrows-rotate');
+                        }
+                        if (label) label.textContent = 'Yenile';
+                    }, 900);
+                });
+            }
+
+            function onResize() {
+                Object.keys(gelirCharts).forEach(function (k) {
+                    if (gelirCharts[k] && typeof gelirCharts[k].resize === 'function') gelirCharts[k].resize();
+                });
+            }
+
+            refreshDashboard('monthly', 0);
+            bindPeriodClicks();
+            bindRefresh();
+            window.addEventListener('resize', onResize);
+        })();
+    </script>
